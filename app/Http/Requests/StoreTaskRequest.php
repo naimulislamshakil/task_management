@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\TaskStatus;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreTaskRequest extends FormRequest
 {
@@ -25,6 +27,7 @@ class StoreTaskRequest extends FormRequest
         return [
             'project_id' => ['bail', 'required', 'integer', 'min:1', 'exists:projects,id'],
             'name' => ['bail', 'required', 'string', 'max:255'],
+            'status' => ['sometimes', 'bail', 'required', 'string', Rule::enum(TaskStatus::class)],
         ];
     }
 

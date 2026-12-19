@@ -251,5 +251,11 @@ const initializeTaskList = (list) => {
 };
 
 export const initializeTaskReordering = () => {
-    document.querySelectorAll('[data-task-list]').forEach(initializeTaskList);
+    document.querySelectorAll('[data-task-list]').forEach((list) => {
+        if (list.dataset.reorderEnabled === 'false') {
+            return;
+        }
+
+        initializeTaskList(list);
+    });
 };

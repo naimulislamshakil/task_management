@@ -251,7 +251,7 @@ class TaskReorderingTest extends MySqlDatabaseTestCase
 
         $project = Project::factory()->create();
         $tasks = $this->createSequentialTasks($project, ['First', 'Second']);
-        $response = $this->get(route('workspace', ['project' => $project]));
+        $response = $this->get(route('workspace', ['project' => $project, 'view' => 'list']));
 
         $response->assertOk()
             ->assertSee('data-task-list', false)

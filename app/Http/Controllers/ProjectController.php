@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\TaskStatus;
 use App\Http\Requests\StoreProjectRequest;
 use App\Http\Requests\UpdateProjectRequest;
 use App\Models\Project;
@@ -16,6 +17,8 @@ class ProjectController extends Controller
 {
     public function workspace(Request $request): View
     {
+        $view = $this->allowedWorkspaceView($request->query('view'));
+        $statusFilter = $this->validatedStatusFilter($request->query('status'));
         $projects = Project::query()
             ->withCount('tasks')
             ->orderBy('id')
@@ -36,8 +39,15 @@ class ProjectController extends Controller
         }
 
         $selectedProject?->load('tasks');
+        $workspaceTasks = $selectedProject?->tasks ?? collect();
 
-        return view('welcome', compact('projects', 'selectedProject'));
+        if ($statusFilter !== 'all') {
+            $workspaceTasks = $workspaceTasks
+                ->filter(fn ($task): bool => $task->status->value === $statusFilter)
+                ->values();
+        }
+
+        return view('welcome', compact('projects', 'selectedProject', 'view', 'statusFilter', 'workspaceTasks'));
     }
 
     public function index(): View
@@ -145,5 +155,26 @@ class ProjectController extends Controller
     {
         return (string) $exception->getCode() === '23000'
             && (int) ($exception->errorInfo[1] ?? 0) === 1451;
+    }
+
+    private function allowedWorkspaceView(mixed $view): string
+    {
+        return is_string($view) && in_array($view, ['board', 'list'], true)
+            ? $view
+            : 'board';
+    }
+
+    private function validatedStatusFilter(mixed $status): string
+    {
+        if ($status === null || $status === '') {
+            return 'all';
+        }
+
+        abort_unless(
+            is_string($status) && ($status === 'all' || TaskStatus::tryFrom($status) !== null),
+            422
+        );
+
+        return $status;
     }
 }

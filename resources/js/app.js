@@ -1,4 +1,5 @@
 import { initializeTaskReordering } from './task-reorder';
+import { initializeKanbanBoards } from './kanban';
 
 const dismissAlerts = () => {
     document.querySelectorAll('[data-dismiss-alert]').forEach((button) => {
@@ -351,4 +352,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initializeAccountDropdown();
     initializeSidebarToggle();
     initializeTaskReordering();
+    initializeKanbanBoards();
 });

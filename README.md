@@ -2,7 +2,7 @@
 
 Task Manager is a Laravel application foundation for a shared project-and-task management tool. It is being developed for the Coalition Technologies PHP/Laravel Developer technical assessment, with MySQL as the required relational database.
 
-> **Current state:** Phase 9 is implemented and verified within its documented evidence boundary. The responsive Blade shell, project-management CRUD workflow, task CRUD workflow, MySQL-safe priority allocation, protected deletion normalization, project selector workspace, drag-and-drop reordering, keyboard reordering, stale-order recovery, security/performance/code-quality audit, end-to-end browser checks, genuine MySQL concurrency checks, and bounded performance benchmarks are complete. Phase 10 has not started and requires explicit Phase 9 approval.
+> **Current state:** Phase 9 is implemented and verified within its documented evidence boundary. The responsive Blade shell, project-management CRUD workflow, task CRUD workflow, MySQL-safe priority allocation, protected deletion normalization, project selector workspace, drag-and-drop reordering, keyboard reordering, stale-order recovery, security/performance/code-quality audit, end-to-end browser checks, genuine MySQL concurrency checks, and bounded performance benchmarks are complete. Group 04’s responsive List view redesign and status filtering are also implemented and verified. Phase 10 has not started and requires explicit owner approval.
 
 ## Objectives
 
@@ -79,6 +79,13 @@ Task Manager is a Laravel application foundation for a shared project-and-task m
 - Redesigned the Projects listing as a responsive table with task counts, workspace links, preserved Edit/Delete actions, confirmation behavior, and a clean empty state.
 - Redesigned the Create Project and Edit Project pages with consistent breadcrumbs, headings, responsive white form cards, Jira-blue accents, and the existing shared form contracts.
 - These UI changes are presentation-only: no database schema, backend logic, routes, authentication, or dependencies were added for the redesign.
+
+### Kanban workflow and task list redesign checkpoint (Group 04, Tasks 29–31)
+
+- Redesigned the List view as a responsive, accessible table with drag handles, priorities, statuses, timestamps, existing keyboard controls, and preserved CRUD/CSRF contracts.
+- Added an allowlisted status filter for Incomplete, Assigned, Paused, and Completed tasks. Filtered views preserve global priority numbers and disable drag-and-drop and keyboard reordering until All statuses is selected.
+- Preserved Kanban behavior, project isolation, safe redirects, escaped task content, empty states, and page-level overflow protections.
+- This checkpoint does not add global search, schema changes, authentication, or authorization.
 
 ### Planned functionality
 
@@ -225,7 +232,7 @@ composer check-platform-reqs
 npm run build
 ```
 
-The Phase 9 verification run passed **91 tests, 0 failures, 0 skipped, and 392 assertions** against the isolated MySQL testing database. This includes all Phase 3–7 regression coverage and the Phase 8 audit regression tests. Browser, concurrency, performance, and runtime boundaries are recorded in [`docs/13-phase-9-completion-report.md`](docs/13-phase-9-completion-report.md).
+The final verification run for the accumulated Phase 3–9 and Group 04 changes passed **122 tests, 0 failures, 0 skipped, and 651 assertions** against the isolated MySQL testing database. Browser, concurrency, performance, and runtime boundaries are recorded in [`docs/13-phase-9-completion-report.md`](docs/13-phase-9-completion-report.md).
 
 ## Security considerations
 
