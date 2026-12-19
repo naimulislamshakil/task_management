@@ -14,8 +14,8 @@ Every phase requires explicit approval before starting the next phase.
 | **6** | Task Management | **Completed (verified; approval required before Phase 7)** | `TaskPriorityService` (create/delete/normalize), `TaskController`, `Store/UpdateTaskRequest`, task workspace/forms, empty states, 14 task-management tests, 4 priority-service tests, documentation, and quality-gate verification |
 | **7** | Drag and Drop & Priority Management | **Completed (verified; approval required before Phase 8)** | `ReorderTasksRequest`, transaction-safe `TaskPriorityService::reorderTasks()`, `task-reorder.js` (SortableJS + keyboard Move Up/Down + rollback/reload), 13 reorder feature tests, documentation, and quality-gate verification |
 | **8** | Security, Performance & Code Quality Review | **Completed (verified; approval required before Phase 9)** | Security acceptance audit, query/index review (`EXPLAIN` / `SHOW INDEX`), safe-error checks, dependency advisory scans, targeted regression tests, and Laravel Pint pass |
-| **9** | Automated & Manual Testing | Pending; requires explicit Phase 8 approval | Full PHPUnit suite including MySQL 8 integration & concurrency tests, responsive/keyboard/drag-and-drop manual verification |
-| **10** | README, Deployment Docs & ZIP Packaging | Pending | Custom `README.md`, deployment & shared-app security notes, `.env.example` check, decision on internal `docs/`, clean ZIP archive verified |
+| **9** | Automated & Manual Testing | **Completed (verified within documented boundaries; approval required before Phase 10)** | Full MySQL PHPUnit suite, disposable browser workflow, two-tab stale recovery, independent-process concurrency probes, 1,000-task benchmark, security/quality gates, and completion report |
+| **10** | README, Deployment Docs & ZIP Packaging | Pending; requires explicit Phase 9 approval | Custom `README.md`, deployment & shared-app security notes, `.env.example` check, decision on internal `docs/`, clean ZIP archive verified |
 
 ## 2. Phase Dependencies
 

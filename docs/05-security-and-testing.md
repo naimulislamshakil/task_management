@@ -247,3 +247,11 @@ Phase 9 should perform the deferred checks rather than treating them as complete
 ### Audit disposition
 
 Phase 8 security, integrity, performance, and code-quality acceptance checks pass within the documented evidence boundary. Authentication/authorization, real PHP 8.3 runtime verification, large-list load testing, and expanded manual/concurrency testing remain deferred and are not claimed as passed. Phase 9 requires explicit owner approval.
+
+## Phase 9 Verification Record
+
+- The full suite remained green at **91 tests, 392 assertions, 0 failures, and 0 skipped** against the guarded isolated MySQL test database.
+- A disposable `APP_ENV=testing` browser server used a file-backed session override and a dedicated test cookie so persisted UI interactions could be exercised without touching the development database. The workflow covered project/task creation, drag persistence, keyboard movement with focus/live announcements, task editing, deletion normalization, forced `500` recovery, and two-tab stale-order recovery.
+- Genuine independent-process MySQL probes using `pcntl_fork` and separate database handles verified reorder/reorder stale rejection, create/reorder serialization, delete/reorder serialization, and create/project-delete serialization. Results and final contiguous-priority checks are recorded in `docs/13-phase-9-completion-report.md`.
+- A 1,000-task isolated benchmark measured page query count, reorder and normalization timings, memory deltas, and `EXPLAIN ANALYZE` index use. No performance threshold was invented or inferred from these local measurements.
+- Exact 768px/375px browser presets and an actual PHP 8.3 runtime were unavailable in this environment and remain deferred. No authentication or authorization is implemented; the shared-application warning remains mandatory.

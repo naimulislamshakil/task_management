@@ -2,7 +2,7 @@
 
 Task Manager is a Laravel application foundation for a shared project-and-task management tool. It is being developed for the Coalition Technologies PHP/Laravel Developer technical assessment, with MySQL as the required relational database.
 
-> **Current state:** Phase 8 is implemented and verified. The responsive Blade shell, project-management CRUD workflow, task CRUD workflow, MySQL-safe priority allocation, protected deletion normalization, project selector workspace, drag-and-drop reordering, keyboard reordering, stale-order recovery, and the security/performance/code-quality audit are complete. Phase 9 has not started and requires explicit Phase 8 approval.
+> **Current state:** Phase 9 is implemented and verified within its documented evidence boundary. The responsive Blade shell, project-management CRUD workflow, task CRUD workflow, MySQL-safe priority allocation, protected deletion normalization, project selector workspace, drag-and-drop reordering, keyboard reordering, stale-order recovery, security/performance/code-quality audit, end-to-end browser checks, genuine MySQL concurrency checks, and bounded performance benchmarks are complete. Phase 10 has not started and requires explicit Phase 9 approval.
 
 ## Objectives
 
@@ -65,9 +65,17 @@ Task Manager is a Laravel application foundation for a shared project-and-task m
 - Added regression coverage for bounded workspace query count and generic HTTP 500 responses when debug is disabled.
 - Ran Composer and npm dependency advisory scans with no reported vulnerabilities. No schema, account, authentication, authorization, API, or frontend feature changes were added.
 
+## Implemented in Phase 9
+
+- Ran the complete MySQL-backed PHPUnit regression suite and all mandatory quality/security gates.
+- Verified the persisted browser workflow in a disposable `APP_ENV=testing` server using only `task_manager_test`: project/task creation, drag reorder, reload persistence, keyboard movement, focus/live announcements, task editing, deletion normalization, failed-request recovery, and stale-order recovery across two tabs.
+- Ran genuine independent-process MySQL concurrency probes for reorder/reorder, create/reorder, delete/reorder, and create/project-delete scenarios with final priority-integrity checks.
+- Benchmarked a 1,000-task project and recorded page query counts, reorder/delete timings, memory deltas, and `EXPLAIN ANALYZE` output without claiming unmeasured thresholds.
+- Confirmed the available runtime is PHP 8.5.4; PHP 8.3 runtime execution remains explicitly deferred because no PHP 8.3 binary is installed.
+
 ### Planned functionality
 
-Expanded manual responsive and multi-tab testing, real PHP 8.3 runtime verification, and final packaging remain planned for later approved phases. They are not represented as implemented here.
+Exact 768px/375px browser presets, real PHP 8.3 runtime verification, and final packaging remain deferred or planned for later approved phases. They are not represented as implemented here.
 
 ## Technology stack
 
@@ -210,7 +218,7 @@ composer check-platform-reqs
 npm run build
 ```
 
-The Phase 8 verification run passed **91 tests, 0 failures, 0 skipped, and 392 assertions** against the isolated MySQL testing database. This includes all Phase 3–7 regression coverage and two Phase 8 audit regression tests. The full breakdown is recorded in [`docs/12-phase-8-security-performance-review.md`](docs/12-phase-8-security-performance-review.md).
+The Phase 9 verification run passed **91 tests, 0 failures, 0 skipped, and 392 assertions** against the isolated MySQL testing database. This includes all Phase 3–7 regression coverage and the Phase 8 audit regression tests. Browser, concurrency, performance, and runtime boundaries are recorded in [`docs/13-phase-9-completion-report.md`](docs/13-phase-9-completion-report.md).
 
 ## Security considerations
 
@@ -239,8 +247,8 @@ The Phase 8 verification run passed **91 tests, 0 failures, 0 skipped, and 392 a
 | 5. Project management | Completed and verified |
 | 6. Task management | Completed and verified; Phase 7 approved and implemented |
 | 7. Drag-and-drop and priority management | Completed and verified; Phase 8 approved and implemented |
-| 8. Security, performance, and code quality review | Completed and verified; Phase 9 pending explicit approval |
-| 9. Automated and manual application testing | Planned; requires explicit Phase 8 approval |
+| 8. Security, performance, and code quality review | Completed and verified; Phase 9 approved and implemented |
+| 9. Automated and manual application testing | Completed and verified within documented boundaries; Phase 10 pending explicit approval |
 | 10. README, deployment documentation, and packaging | Planned |
 
 ## Development roadmap
@@ -287,6 +295,7 @@ The deployment environment must provide production-only secrets outside Git, `AP
 - [Phase 6 completion report](docs/10-phase-6-completion-report.md)
 - [Phase 7 completion report](docs/11-phase-7-completion-report.md)
 - [Phase 8 security, performance, and code-quality review](docs/12-phase-8-security-performance-review.md)
+- [Phase 9 completion report](docs/13-phase-9-completion-report.md)
 
 ## Author
 
