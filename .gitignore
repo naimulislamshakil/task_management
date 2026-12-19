@@ -3,6 +3,7 @@
 .env
 .env.*
 !.env.example
+!.env.testing.example
 .phpactor.json
 .phpunit.result.cache
 /.fleet
@@ -20,6 +21,8 @@
 /storage/*.key
 /storage/pail
 /vendor
+*.sql
+*.sql.gz
 *.sqlite
 *.sqlite3
 database/*.sqlite

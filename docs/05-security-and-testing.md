@@ -9,7 +9,7 @@ Security is a mandatory acceptance gate for every implementation phase.
 | **CSRF** | Laravel `web` middleware CSRF verification on all state-changing forms; `X-CSRF-TOKEN` header read from `<meta name="csrf-token">` in `fetch()` calls. |
 | **XSS** | Default Blade `{{ ... }}` output escaping everywhere. Zero `{!! ... !!}` on user-supplied data. Task/project names rendered safely via `textContent` in JS updates (never `innerHTML` interpolation). |
 | **SQL Injection** | Eloquent ORM and parameterized query bindings exclusively. `CASE WHEN` bindings in `TaskPriorityService` use `?` placeholders—no string interpolation of IDs or names. |
-| **Mass Assignment** | Explicit `$fillable` allowlists on `Project` (`name`) and `Task` (`project_id`, `name`, `priority`). Forms pass `$request->validated()` only; `UpdateTaskRequest` excludes `project_id` and `priority`. |
+| **Mass Assignment** | Explicit `$fillable` allowlists on `Project` (`name`) and `Task` (`name`). Task `project_id` and `priority` are assigned explicitly by trusted application code; future forms pass `$request->validated()` only, with `UpdateTaskRequest` excluding protected task attributes. |
 | **Invalid Input** | Dedicated Form Requests with strict type, length (`max:255`), trimming, uniqueness (`Rule::unique` on `projects.name` with self-ignore on update — D-01), existence (`exists:projects,id`), and distinct integer IDs. |
 | **Concurrent Duplicate Creation & Stale Overwrites** | Handle MySQL duplicate-key (`1062`) on `projects_name_unique` cleanly as validation feedback (D-01). Reject stale reorder payloads with `HTTP 409 Conflict` (D-07) using `projects.order_version` (P-01) inside the pessimistic `FOR UPDATE` transaction. |
 | **Cross-Project Manipulation** | Reorder endpoint bound to `/projects/{project}/tasks/reorder`. Locked query loads only tasks with `project_id = $project->id` and enforces exact set equality. |
@@ -95,3 +95,30 @@ Executed against a real **MySQL 8.x** test database (never skipped in favor of S
 - `vendor/bin/pint --test` passes with zero formatting violations.
 - `php artisan test` passes (including MySQL integration suite).
 - Manual security review confirms no leftover debug helpers (`dd`, `dump`, `console.log`), hardcoded secrets, or unescaped Blade output.
+
+## 5. Phase 3 Database Test Isolation Guard
+
+- `phpunit.xml` removes default SQLite overrides; MySQL is mandatory for database integration tests.
+- `.env.testing` (ignored by Git) targets `task_manager_test` using dedicated account `task_manager_test`; `.env.testing.example` (tracked) contains safe placeholders only.
+- `tests/Support/DatabaseSafetyGuard.php` fails closed before any destructive setup when:
+  - configuration is cached (`config:cache`),
+  - `APP_ENV !== 'testing'`,
+  - default connection or driver is not `mysql`,
+  - configured database or username is not `task_manager_test`,
+  - live `SELECT DATABASE()` is not `task_manager_test`,
+  - live `CURRENT_USER()` is not `task_manager_test@127.0.0.1` or `task_manager_test@localhost`.
+- `tests/Support/MySqlDatabaseTestCase.php` invokes `DatabaseSafetyGuard::assertSafeApplication($this->app)` inside `setUpTraits()` **strictly before** `RefreshDatabase` runs migrations or transactions.
+- Unit guard tests (`tests/Unit/Database/DatabaseSafetyGuardTest.php`) verify every rejection path without executing destructive SQL.
+
+### Owner-Verified Phase 3 Test Results (MySQL 8.4.13 on Ubuntu Host)
+
+- **Environment**: `task_manager_test` authenticated as `task_manager_test@127.0.0.1` (`DatabaseSafetyGuard` passed, fresh migrate / rollback / re-migrate passed, schema/index/FK inspection passed).
+- **PHPUnit summary**: **36 passed, 0 failed, 0 skipped, 130 assertions (0.96s)**.
+  - `DatabaseSafetyGuardTest`: `8/8`
+  - `ApplicationBootTest`: `1/1`
+  - `DatabaseConstraintsTest`: `8/8`
+  - `DatabaseSchemaTest`: `5/5`
+  - `DemoDataSeederTest`: `3/3`
+  - `ProjectModelTest`: `7/7`
+  - `TaskModelTest`: `4/4`
+- **Development DB verification**: the sandbox attempted both `php artisan migrate:status` and forward-only `php artisan migrate --no-interaction`, but the configured connection was rejected with `using password: NO` before any migration SQL ran. Connectivity, forward migrations, grants, and cross-database isolation remain pending host confirmation; exact non-destructive commands are in `docs/07-phase-3-completion-report.md`.

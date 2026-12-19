@@ -129,7 +129,7 @@ All routes live in `routes/web.php` and inherit Laravel's `web` middleware group
 ### `Project` & `Task` Models
 
 - `Project`: `hasMany(Task::class)->orderBy('priority')`, `$fillable = ['name']`, casts `order_version` to `integer` (excluded from `$fillable`, managed strictly server-side inside transactions — P-01).
-- `Task`: `belongsTo(Project::class)`, `$fillable = ['project_id', 'name', 'priority']`, casts `priority` to `integer`.
+- `Task`: `belongsTo(Project::class)`, `$fillable = ['name']`; `project_id` and `priority` are assigned explicitly by trusted application code and remain protected from mass assignment, with integer casts.
 
 ### `Form Requests`
 

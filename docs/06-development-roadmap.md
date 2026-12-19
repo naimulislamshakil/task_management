@@ -7,8 +7,8 @@ Every phase requires explicit approval before starting the next phase.
 | Phase | Title | Status | Key Deliverables |
 |---|---|---|---|
 | **1** | Requirements, Architecture & Environment Verification | **Completed (Approved)** | Planning docs (`docs/01`–`06`), decision register (`D-01`–`D-07`, `P-01`–`P-03`), environment verification |
-| **2** | Laravel Project Initialization | **In Progress** | Laravel 12 scaffold, Git init, Composer/NPM deps (Tailwind v4, Vite, SortableJS, Pint, PHPUnit), `.env` setup |
-| **3** | Database Foundation & Eloquent Models | Pending | `projects` & `tasks` migrations, composite unique constraint, `ON DELETE RESTRICT` FK, `Project`/`Task` models, factories, seeder, MySQL schema check |
+| **2** | Laravel Project Initialization | **Completed (Approved)** | Laravel 12 scaffold (`a018dcf`), Git init, Composer/NPM deps (Tailwind v4, Vite, SortableJS, Pint, PHPUnit), `.env` setup |
+| **3** | Database Foundation & Eloquent Models | **Acceptance recorded (test DB verified; dev DB host check required)** | Migrations, `Project`/`Task` models, factories, `DemoDataSeeder`, fail-closed safety guard, 36/36 tests verified on MySQL 8.4.13 (`task_manager_test`) |
 | **4** | UI Design System & Base Layout | Pending | Tailwind v4 `@theme` tokens, Inter font setup, `layouts/app.blade.php`, reusable Blade components (`alert`, `confirm-dialog`, `empty-state`, `form-error`), responsive shell |
 | **5** | Project Management | Pending | `ProjectController`, `Store/UpdateProjectRequest`, project CRUD views, delete restriction with lock check, project dropdown navigation, feature tests |
 | **6** | Task Management | Pending | `TaskPriorityService` (create/delete/normalize), `TaskController`, `Store/UpdateTaskRequest`, task views/forms, empty states, feature tests |

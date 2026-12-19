@@ -199,8 +199,37 @@ Under `projects` `FOR UPDATE` lock:
 - SQLite does **not** enforce identical locking semantics (`SELECT ... FOR UPDATE`), does **not** support `ORDER BY` in `UPDATE` statements by default, and treats `UNSIGNED INT` and `FOREIGN KEY` pragmas differently.
 - Therefore, **MySQL integration tests are mandatory** to validate locking, rollback, foreign-key restriction, composite unique constraint enforcement, and `ORDER BY` normalization.
 
-## 7. Factories & Seeders
+## 8. Phase 3 Implementation Artifacts
 
-- `ProjectFactory`: generates realistic project names.
-- `TaskFactory`: associates with a project and supports explicit sequential priority assignment (using sequences to avoid violating `UNIQUE (project_id, priority)`).
-- `DatabaseSeeder`: seeds a small, clean sample dataset (e.g., 2–3 projects with 3–5 ordered tasks each) so reviewers can immediately explore and reorder tasks after migrating with `--seed`.
+### Migrations (Anonymous Classes)
+
+- `database/migrations/2026_12_19_000001_create_projects_table.php` — `projects` table (`id`, `name` with `projects_name_unique`, `order_version INT UNSIGNED DEFAULT 0`, `timestamps()`, `utf8mb4` / `utf8mb4_unicode_ci`).
+- `database/migrations/2026_12_19_000002_create_tasks_table.php` — `tasks` table (`id`, `project_id`, `name`, `priority`, `timestamps()`, `tasks_project_id_priority_unique` declared **before** `tasks_project_id_foreign` with `restrictOnDelete()`).
+
+### Eloquent Models
+
+- `app/Models/Project.php` — `HasFactory`, `$fillable = ['name']`, `order_version` cast to `integer` (excluded from `$fillable`), `tasks(): HasMany`.
+- `app/Models/Task.php` — `HasFactory`, `$fillable = ['name']`, `project_id` and `priority` cast to `integer` (excluded from `$fillable`), `project(): BelongsTo`.
+
+### Factory Usage Conventions
+
+- `ProjectFactory`: generates unique realistic project names and initializes `order_version` to `0`.
+- `TaskFactory`: defaults `priority` to `1` and supports deterministic sequences (`->for($project)->count(N)->sequence(['priority' => 1], ...)`). Do **not** rely on random priorities or treat factories as production priority logic.
+
+### Development Seeder
+
+- `database/seeders/DemoDataSeeder.php`: restricted strictly to `local` and `testing` environments; runs inside a DB transaction; creates `Website Redesign` (4 tasks) and `Product Launch` (3 tasks) with sequential priorities and matching `order_version`. Skips existing demo projects safely without overwriting data or resetting `order_version`.
+- Run explicitly in local development with: `php artisan db:seed --class=DemoDataSeeder`.
+
+### Database Account Isolation & Privilege Notes
+
+- Separate databases and users: `task_manager` (dev) and `task_manager_test` (testing), each scoped strictly to its own schema on `127.0.0.1` (`SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES`).
+- **Production note (Phase 10)**: Production runtime accounts should hold narrower DML-only privileges (`SELECT, INSERT, UPDATE, DELETE`), separated from migration credentials.
+
+### Safe Migration Commands
+
+- Development (forward only): `php artisan migrate` and `php artisan migrate:status`.
+- Testing lifecycle verification (only against isolated `task_manager_test` after confirming `SELECT DATABASE()` / `CURRENT_USER()`): `php artisan migrate:fresh --env=testing`, `php artisan migrate:rollback --env=testing`, `php artisan migrate --env=testing`.
+- **Verification status**:
+  - **Testing database (`task_manager_test`, owner-verified on Ubuntu host)**: MySQL `8.4.13`, authenticated as `task_manager_test@127.0.0.1`, Laravel PDO connectivity PASS, `DatabaseSafetyGuard` PASS, fresh migration / rollback / re-migration PASS, `SHOW CREATE TABLE` / `SHOW INDEX` / FK inspection PASS (`InnoDB`, `utf8mb4_unicode_ci`, `projects_name_unique`, `tasks_project_id_priority_unique`, `tasks_project_id_foreign` with `ON DELETE RESTRICT`, no redundant `project_id` index), and `36/36` PHPUnit tests (`130` assertions, `0.96s`) PASS.
+  - **Development database (`task_manager`)**: the sandbox attempted `php artisan migrate:status` and the forward-only `php artisan migrate --no-interaction`; both were blocked before any migration SQL because the configured connection was rejected with `using password: NO`. Connectivity, forward-only migration execution, account grants, and cross-database privilege isolation therefore remain **pending owner host verification**. Exact non-destructive host commands are recorded in `docs/07-phase-3-completion-report.md`.
