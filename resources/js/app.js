@@ -1,3 +1,5 @@
+import { initializeTaskReordering } from './task-reorder';
+
 const dismissAlerts = () => {
     document.querySelectorAll('[data-dismiss-alert]').forEach((button) => {
         button.addEventListener('click', () => {
@@ -92,4 +94,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initializeConfirmationDialogs();
     initializeProjectSelectors();
     initializeSubmitGuards();
+    initializeTaskReordering();
 });

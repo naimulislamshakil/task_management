@@ -245,3 +245,17 @@ Under `projects` `FOR UPDATE` lock:
 - No migration or table was added. The existing `tasks_project_id_priority_unique` index remains the database enforcement for project-scoped priority uniqueness.
 - `TaskController` and its Form Requests never accept client-provided `priority` or `order_version` as writable fields. Only the service can assign priorities or increment the project version.
 - MySQL-backed tests cover project-scoped allocation, parent-row locking, deletion normalization, timestamp preservation, rollback, cross-project isolation, and the existing composite unique constraint.
+
+## 10. Phase 7 Implementation Artifacts
+
+### Reorder transaction behavior
+
+- `TaskPriorityService::reorderTasks()` uses the existing `projects.order_version` column; Phase 7 adds no migration, table, index, or relationship.
+- The service locks the project row with `FOR UPDATE`, checks the expected version, locks all tasks in that project, and requires the submitted IDs to be an exact permutation of the authoritative task set.
+- A no-op order returns the current authoritative payload without changing priorities, timestamps, or `order_version`.
+- An effective reorder shifts all rows to a disjoint temporary band with `updated_at = updated_at`, assigns final priorities `1..N`, updates timestamps only for changed final positions, and increments `order_version` once in the same transaction.
+- Unsigned priority and version guards reject unsafe overflow before mutation. Exceptions roll back the temporary band, final assignments, and version change together.
+
+### Phase 7 database evidence
+
+The Phase 7 automated suite executed against the isolated MySQL testing database protected by the existing `DatabaseSafetyGuard`. It verified effective and no-op reorder behavior, stale-version rejection, exact-set and cross-project validation, timestamp preservation, project isolation, overflow protection, and rollback. No development database was targeted for destructive testing, and no schema or account was changed.

@@ -120,8 +120,10 @@
                         Tasks in {{ $selectedProject->name }}
                     </h2>
                     <p class="mt-1 text-sm text-text-secondary">
-                        New tasks are added to the end of the project list. Reordering will be added in a future approved phase.
+                        New tasks are added to the end of the project list. Use the handle or keyboard controls to change priority.
                     </p>
+                    <p data-reorder-feedback class="mt-3 hidden text-sm font-medium" role="status" aria-live="polite"></p>
+                    <p data-reorder-announcement class="sr-only" aria-live="polite" aria-atomic="true"></p>
                 </div>
 
                 <div class="border-b border-border bg-page/60 px-6 py-5 sm:px-8">
@@ -163,11 +165,32 @@
                         icon="＋"
                     />
                 @else
-                    <ol class="divide-y divide-border" aria-label="Tasks ordered by priority">
+                    <ol
+                        id="task-list"
+                        data-task-list
+                        data-project-id="{{ $selectedProject->id }}"
+                        data-order-version="{{ $selectedProject->order_version }}"
+                        data-reorder-url="{{ route('projects.tasks.reorder', $selectedProject) }}"
+                        class="divide-y divide-border"
+                        aria-label="Tasks ordered by priority"
+                    >
                         @foreach ($selectedProject->tasks as $task)
-                            <li class="flex flex-col gap-4 px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+                            <li
+                                data-task-row
+                                data-task-id="{{ $task->id }}"
+                                class="flex flex-col gap-4 px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8"
+                            >
                                 <div class="flex min-w-0 items-start gap-4">
-                                    <span class="inline-flex min-h-9 min-w-12 shrink-0 items-center justify-center rounded-input bg-primary-subtle px-2 text-sm font-semibold text-primary" aria-label="Priority {{ $task->priority }}">
+                                    <button
+                                        type="button"
+                                        data-drag-handle
+                                        class="js-drag-handle inline-flex min-h-11 min-w-11 shrink-0 cursor-grab items-center justify-center rounded-input border border-border bg-surface text-lg tracking-[-0.25em] text-text-secondary transition hover:bg-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:cursor-grabbing"
+                                        aria-label="Drag {{ $task->name }} to change priority"
+                                        title="Drag to change priority"
+                                    >
+                                        <span aria-hidden="true">⋮⋮</span>
+                                    </button>
+                                    <span data-priority-badge class="inline-flex min-h-9 min-w-12 shrink-0 items-center justify-center rounded-input bg-primary-subtle px-2 text-sm font-semibold text-primary" aria-label="Priority {{ $task->priority }}">
                                         #{{ $task->priority }}
                                     </span>
                                     <div class="min-w-0">
@@ -184,6 +207,26 @@
                                 </div>
 
                                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center" aria-label="Actions for {{ $task->name }}">
+                                    <div class="flex items-center gap-2" aria-label="Reorder {{ $task->name }}">
+                                        <button
+                                            type="button"
+                                            data-move-task="up"
+                                            class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-input border border-border bg-surface px-3 text-lg font-semibold text-text-primary transition hover:bg-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
+                                            aria-label="Move {{ $task->name }} up"
+                                            @disabled($loop->first)
+                                        >
+                                            ↑
+                                        </button>
+                                        <button
+                                            type="button"
+                                            data-move-task="down"
+                                            class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-input border border-border bg-surface px-3 text-lg font-semibold text-text-primary transition hover:bg-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
+                                            aria-label="Move {{ $task->name }} down"
+                                            @disabled($loop->last)
+                                        >
+                                            ↓
+                                        </button>
+                                    </div>
                                     <a
                                         href="{{ route('tasks.edit', $task) }}"
                                         class="inline-flex min-h-11 items-center justify-center rounded-input border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition hover:bg-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"

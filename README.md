@@ -2,7 +2,7 @@
 
 Task Manager is a Laravel application foundation for a shared project-and-task management tool. It is being developed for the Coalition Technologies PHP/Laravel Developer technical assessment, with MySQL as the required relational database.
 
-> **Current state:** Phase 6 is implemented and verified. The responsive Blade shell, project-management CRUD workflow, task CRUD workflow, MySQL-safe priority allocation, protected deletion normalization, and project selector workspace are complete. Phase 7 has not started and requires explicit approval.
+> **Current state:** Phase 7 is implemented and verified. The responsive Blade shell, project-management CRUD workflow, task CRUD workflow, MySQL-safe priority allocation, protected deletion normalization, project selector workspace, drag-and-drop reordering, keyboard reordering, and stale-order recovery are complete. Phase 8 has not started and requires explicit Phase 7 approval.
 
 ## Objectives
 
@@ -49,9 +49,17 @@ Task Manager is a Laravel application foundation for a shared project-and-task m
 - Responsive task workspace UI with task creation, priority badges, escaped names, timestamps, edit/delete controls, CSRF protection, accessible validation feedback, and distinct no-task/no-project states.
 - MySQL-backed feature and service tests for project-scoped priorities, duplicate task names, timestamp preservation, rollback, cross-project isolation, invalid identifiers, middleware, and accessible task actions.
 
+## Implemented in Phase 7
+
+- `ReorderTasksRequest` validates a non-empty, distinct integer task-ID list and the required project `order_version`.
+- `TaskPriorityService::reorderTasks()` locks the project and task rows, validates the exact project-scoped permutation, short-circuits no-op requests, performs collision-free two-phase priority updates, preserves unchanged timestamps, and increments `order_version` exactly once for an effective reorder.
+- Stale versions return a safe `409 Conflict`; malformed, missing, unknown, or cross-project task IDs return safe `422` responses without mutation.
+- The task workspace now provides a dedicated SortableJS drag handle, keyboard-accessible Move Up / Move Down controls, live-region announcements, disabled in-flight controls, and rollback/reload recovery for failed or stale requests.
+- Phase 7 MySQL-backed tests cover effective and no-op reorders, stale conflicts, exact-set validation, cross-project isolation, timestamp behavior, overflow guards, rollback, route binding, middleware, CSRF markup, and accessible reorder semantics.
+
 ### Planned functionality
 
-Drag-and-drop reordering, keyboard Move Up/Move Down controls, stale reorder conflict handling, and the reorder endpoint remain planned for Phase 7. They are not implemented in the current Phase 6 commit.
+Security/performance review, expanded manual responsive and multi-tab testing, and final packaging remain planned for later approved phases. They are not represented as implemented here.
 
 ## Technology stack
 
@@ -81,7 +89,7 @@ The application does not create, recreate, or alter database accounts. Use the o
 The project follows Laravel’s native MVC structure with small, explicit layers:
 
 ```text
-HTTP / Blade UI (implemented through Phase 6)
+HTTP / Blade UI (implemented through Phase 7)
         |
 ProjectController + TaskController + project/task Form Requests
         |
@@ -90,7 +98,7 @@ Eloquent Models + TaskPriorityService
 MySQL migrations, constraints, transactions, and dedicated accounts
 ```
 
-Phases 3–6 contain migrations, models, factories, seeders, database tests, the base Blade shell, reusable UI components, project/task controllers and requests, project/task views, project-selector navigation, and the reusable task priority service. Reordering behavior remains planned for Phase 7. No repository abstraction, API platform, or unnecessary framework layer has been introduced.
+Phases 3–7 contain migrations, models, factories, seeders, database tests, the base Blade shell, reusable UI components, project/task controllers and requests, project/task views, project-selector navigation, the reusable task priority service, and the JSON reorder endpoint. No repository abstraction, API platform, or unnecessary framework layer has been introduced.
 
 ## Database design
 
@@ -194,7 +202,7 @@ composer check-platform-reqs
 npm run build
 ```
 
-The Phase 6 verification run passed **76 tests, 0 failures, and 309 assertions** against the isolated MySQL testing database. This includes the Phase 3 database coverage, Phase 4 UI shell tests, Phase 5 project-management tests, 14 Phase 6 task-management tests, and 4 priority-service tests. The full breakdown is recorded in [`docs/10-phase-6-completion-report.md`](docs/10-phase-6-completion-report.md).
+The Phase 7 verification run passed **89 tests, 0 failures, 0 skipped, and 384 assertions** against the isolated MySQL testing database. This includes all Phase 3–6 regression coverage, 13 Phase 7 reorder feature tests, and the priority-service coverage. The full breakdown is recorded in [`docs/11-phase-7-completion-report.md`](docs/11-phase-7-completion-report.md).
 
 ## Security considerations
 
@@ -219,8 +227,8 @@ The Phase 6 verification run passed **76 tests, 0 failures, and 309 assertions**
 | 3. Database foundation and Eloquent models | Completed and owner-verified |
 | 4. UI design system and base layout | Completed and verified |
 | 5. Project management | Completed and verified |
-| 6. Task management | Completed and verified; Phase 7 pending explicit approval |
-| 7. Drag-and-drop and priority management | Planned; requires explicit Phase 6 approval |
+| 6. Task management | Completed and verified; Phase 7 approved and implemented |
+| 7. Drag-and-drop and priority management | Completed and verified; Phase 8 pending explicit approval |
 | 8. Security, performance, and code quality review | Planned |
 | 9. Automated and manual application testing | Planned |
 | 10. README, deployment documentation, and packaging | Planned |
@@ -267,6 +275,7 @@ The deployment environment must provide production-only secrets outside Git, `AP
 - [Phase 4 completion report](docs/08-phase-4-completion-report.md)
 - [Phase 5 completion report](docs/09-phase-5-completion-report.md)
 - [Phase 6 completion report](docs/10-phase-6-completion-report.md)
+- [Phase 7 completion report](docs/11-phase-7-completion-report.md)
 
 ## Author
 

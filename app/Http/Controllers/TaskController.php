@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\StaleTaskOrderException;
+use App\Http\Requests\ReorderTasksRequest;
 use App\Http\Requests\StoreTaskRequest;
 use App\Http\Requests\UpdateTaskRequest;
 use App\Models\Project;
 use App\Models\Task;
 use App\Services\TaskPriorityService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
+use InvalidArgumentException;
 
 class TaskController extends Controller
 {
@@ -51,5 +55,33 @@ class TaskController extends Controller
         return redirect()
             ->route('workspace', ['project' => $projectId])
             ->with('success', 'Task deleted successfully.');
+    }
+
+    public function reorder(
+        ReorderTasksRequest $request,
+        Project $project,
+        TaskPriorityService $priorityService
+    ): JsonResponse {
+        try {
+            $result = $priorityService->reorderTasks(
+                $project,
+                $request->validated('task_ids'),
+                (int) $request->validated('order_version')
+            );
+        } catch (StaleTaskOrderException $exception) {
+            return response()->json([
+                'message' => $exception->getMessage(),
+                'order_version' => $exception->currentOrderVersion,
+            ], 409);
+        } catch (InvalidArgumentException $exception) {
+            return response()->json([
+                'message' => $exception->getMessage(),
+                'errors' => [
+                    'task_ids' => [$exception->getMessage()],
+                ],
+            ], 422);
+        }
+
+        return response()->json($result);
     }
 }

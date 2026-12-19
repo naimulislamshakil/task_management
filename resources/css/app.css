@@ -37,4 +37,13 @@
     .js-drag-handle {
         touch-action: none;
     }
+
+    .task-reorder-ghost {
+        opacity: 0.45;
+        background: var(--color-primary-subtle);
+    }
+
+    .task-reorder-chosen {
+        box-shadow: var(--shadow-xs);
+    }
 }

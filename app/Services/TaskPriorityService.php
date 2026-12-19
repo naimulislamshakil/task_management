@@ -2,9 +2,12 @@
 
 namespace App\Services;
 
+use App\Exceptions\StaleTaskOrderException;
 use App\Models\Project;
 use App\Models\Task;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use RuntimeException;
 
 class TaskPriorityService
@@ -60,6 +63,94 @@ class TaskPriorityService
             $lockedTask->delete();
             $this->normalizeRemainingTasks($lockedProject);
             $this->incrementOrderVersion($lockedProject);
+        }, 3);
+    }
+
+    public function reorderTasks(Project $project, array $orderedTaskIds, int $expectedOrderVersion): array
+    {
+        return DB::transaction(function () use ($project, $orderedTaskIds, $expectedOrderVersion): array {
+            $lockedProject = Project::query()
+                ->whereKey($project->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedProject->order_version !== $expectedOrderVersion) {
+                throw new StaleTaskOrderException($lockedProject->order_version);
+            }
+
+            $lockedTasks = Task::query()
+                ->where('project_id', $lockedProject->getKey())
+                ->orderBy('priority')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            $submittedIds = array_map('intval', $orderedTaskIds);
+            $authoritativeIds = $lockedTasks->pluck('id')->map(fn ($id): int => (int) $id)->all();
+
+            $hasExactTaskSet = count($submittedIds) === count($authoritativeIds)
+                && count($submittedIds) === count(array_unique($submittedIds))
+                && ! array_diff($submittedIds, $authoritativeIds)
+                && ! array_diff($authoritativeIds, $submittedIds);
+
+            if (! $hasExactTaskSet) {
+                throw new InvalidArgumentException('The submitted task order must contain exactly the tasks in this project.');
+            }
+
+            if ($submittedIds === $authoritativeIds) {
+                return [
+                    'tasks' => $this->taskPayload($lockedTasks),
+                    'order_version' => $lockedProject->order_version,
+                    'changed' => false,
+                ];
+            }
+
+            $this->assertOrderVersionCanIncrement($lockedProject);
+            $maxPriority = (int) $lockedTasks->max('priority');
+            $this->assertPriorityBandCanBeShifted($maxPriority);
+            $originalPriorities = $lockedTasks
+                ->mapWithKeys(fn (Task $task): array => [(string) $task->getKey() => (int) $task->priority])
+                ->all();
+
+            DB::table('tasks')
+                ->where('project_id', $lockedProject->getKey())
+                ->update([
+                    'priority' => DB::raw('priority + '.$maxPriority),
+                    'updated_at' => DB::raw('updated_at'),
+                ]);
+
+            $now = now();
+
+            foreach ($submittedIds as $index => $taskId) {
+                $newPriority = $index + 1;
+                $originalPriority = $originalPriorities[(string) $taskId];
+                $values = [
+                    'priority' => $newPriority,
+                    'updated_at' => $originalPriority === $newPriority
+                        ? DB::raw('updated_at')
+                        : $now,
+                ];
+
+                DB::table('tasks')
+                    ->where('project_id', $lockedProject->getKey())
+                    ->where('id', $taskId)
+                    ->update($values);
+            }
+
+            $this->incrementOrderVersion($lockedProject);
+            $lockedProject->order_version++;
+
+            $orderedTasks = Task::query()
+                ->where('project_id', $lockedProject->getKey())
+                ->orderBy('priority')
+                ->orderBy('id')
+                ->get();
+
+            return [
+                'tasks' => $this->taskPayload($orderedTasks),
+                'order_version' => $lockedProject->order_version,
+                'changed' => true,
+            ];
         }, 3);
     }
 
@@ -127,5 +218,16 @@ class TaskPriorityService
         if ($updated !== 1) {
             throw new RuntimeException('The project order version could not be updated.');
         }
+    }
+
+    private function taskPayload(Collection $tasks): array
+    {
+        return $tasks->map(static fn (Task $task): array => [
+            'id' => (int) $task->getKey(),
+            'name' => $task->name,
+            'priority' => (int) $task->priority,
+            'created_at' => $task->created_at?->toIso8601String(),
+            'updated_at' => $task->updated_at?->toIso8601String(),
+        ])->values()->all();
     }
 }

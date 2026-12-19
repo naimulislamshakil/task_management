@@ -99,3 +99,10 @@ All interactive text and badge combinations must maintain at least **WCAG AA** c
 - Task creation is an inline, CSRF-protected form with a labelled input, maxlength, submit guard, duplicate-name guidance, and field-level validation feedback.
 - The workspace distinguishes the no-project state from the no-task state. Task edit uses the existing responsive form pattern and explains that project and priority remain unchanged.
 - No drag handle, Move Up/Move Down control, SortableJS activation, reorder endpoint, or fake client-side task state was added; those controls are Phase 7 scope.
+
+## 10. Phase 7 Implementation Record
+
+- Each rendered task row now has a dedicated `.js-drag-handle`, priority badge, and labelled Move Up / Move Down buttons. Boundary buttons are disabled and interactive controls retain the existing visible focus-ring and touch-target patterns.
+- `resources/js/task-reorder.js` initializes SortableJS with a short animation and handle-only dragging. Drag and keyboard actions use the same `PATCH` request path, CSRF metadata, cached `order_version`, and authoritative response handling.
+- In-flight controls are disabled and the list exposes `aria-busy`. A polite live region announces successful moves, while error/conflict feedback uses an accessible alert and restores or reloads the server order.
+- The task list uses an ordered-list semantic, stable task-row identifiers, labelled handles and controls, and escaped task names. No new frontend framework or inline script block was introduced.

@@ -140,6 +140,14 @@ All routes live in `routes/web.php` and inherit Laravel's `web` middleware group
 - `TaskPriorityService::deleteTask()` locks the parent project and target task, deletes the task, shifts remaining rows into a disjoint temporary priority band, assigns final `1..N` priorities, updates `updated_at` only for changed final positions, and increments `order_version` once. Any exception rolls back the deletion, normalization, and version update.
 - The workspace now renders the selected project's ordered tasks with priority badges, timestamps, create/edit/delete actions, CSRF-protected forms, accessible errors, and a distinct no-task empty state. Drag-and-drop, keyboard reordering, and the reorder endpoint remain Phase 7 work.
 
+### Phase 7 Implementation Record
+
+- `ReorderTasksRequest` validates the reorder payload shape before the service runs: a non-empty array of distinct positive integer task IDs and a non-negative `order_version`.
+- `TaskController@reorder` is a thin JSON endpoint at `PATCH /projects/{project}/tasks/reorder`. It maps stale versions to `409 Conflict`, set mismatches to safe `422` responses, and never exposes database details.
+- `TaskPriorityService::reorderTasks()` locks the project row first and then all project tasks. It verifies exact task-set equality, returns a no-op response without writes, and uses a disjoint temporary priority band before assigning the final `1..N` sequence.
+- Effective reorders update `updated_at` only for tasks whose final priority changes, increment `projects.order_version` once, and return the authoritative ordered task payload. Any exception rolls back the temporary shift and version update.
+- `task-reorder.js` wires the approved SortableJS handle and keyboard controls to the same endpoint, carries the CSRF token and cached version, preserves logical focus, announces results, and restores/reloads authoritative state after failures or stale conflicts.
+
 ## 5. Component Responsibilities
 
 ### `Project` & `Task` Models

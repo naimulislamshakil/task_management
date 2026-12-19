@@ -20,4 +20,5 @@ Route::controller(TaskController::class)->group(function (): void {
     Route::get('/tasks/{task}/edit', 'edit')->name('tasks.edit');
     Route::match(['put', 'patch'], '/tasks/{task}', 'update')->name('tasks.update');
     Route::delete('/tasks/{task}', 'destroy')->name('tasks.destroy');
+    Route::patch('/projects/{project}/tasks/reorder', 'reorder')->name('projects.tasks.reorder');
 });

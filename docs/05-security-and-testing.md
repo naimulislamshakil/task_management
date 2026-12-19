@@ -154,3 +154,26 @@ Executed against a real **MySQL 8.x** test database (never skipped in favor of S
 ### Local credential exception
 
 The owner-verified local assessment setup may retain an existing weak or shared database credential for development/testing compatibility. Its value is intentionally omitted. This exception is local-only and must never be copied to production; production requires strong, distinct, rotated credentials and separate least-privilege runtime/migration accounts.
+
+## Phase 7 Verified Security and Testing Results
+
+### Automated verification
+
+The Phase 7 implementation was verified sandbox-side against the isolated MySQL testing database protected by `DatabaseSafetyGuard`:
+
+- `php artisan test`: **89 passed, 0 failed, 0 skipped, 384 assertions**.
+- `TaskReorderingTest`: 13 tests covering effective and no-op reorders, stale conflicts, duplicate/missing/unknown/cross-project IDs, timestamp behavior, project isolation, overflow protection, rollback, route binding, middleware, CSRF markup, and accessible workspace semantics.
+- The service locks the parent project before task rows, validates the exact project-scoped permutation, uses collision-free two-phase updates, increments `order_version` only for effective success, and rolls back all writes on failure.
+- Dynamic task content remains escaped, the reorder endpoint remains inside Laravel's `web` middleware group, and browser requests must provide the existing CSRF token.
+
+### Concurrency boundary
+
+The stale-version conflict path was verified with deterministic sequential requests using an outdated `order_version`; the expected `409` response made no database mutation. The parent-row `FOR UPDATE` path and transaction rollback are exercised by the MySQL-backed tests. No genuine multi-process or multi-tab timing test is claimed as executed in this sandbox, so that remains a later manual/regression limitation rather than fabricated evidence.
+
+### Manual browser boundary
+
+Sandbox-executed read-only browser checks confirmed the workspace has no horizontal overflow, the project form exposes named controls and CSRF markup, and the browser console reported no warnings or errors. The development database contained no projects at the time of inspection, so no development data was created solely to demonstrate a drag gesture. Persisted task-row drag and keyboard interaction therefore remains unclaimed by manual browser evidence; the rendered semantics and backend behavior are covered by the automated suite.
+
+### Sensitive-data review
+
+The Phase 7 change set adds no credentials, environment files, application keys, private tokens, database dumps, or debug helpers. Existing local weak/shared database credentials remain an undocumented local-only exception; production must use strong, distinct credentials and least-privilege accounts.
