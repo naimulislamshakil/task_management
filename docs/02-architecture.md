@@ -105,7 +105,7 @@ All routes live in `routes/web.php` and inherit Laravel's `web` middleware group
 
 | Method | URI | Route Name | Controller Action | Purpose |
 |---|---|---|---|---|
-| `GET` | `/` | `tasks.index` | `TaskController@index` | Main workspace; filters tasks by `?project={id}` (defaults to first created project by `id ASC`; empty state if none exist; `HTTP 404` for invalid explicit `?project=` — P-03) |
+| `GET` | `/` | `workspace` | `ProjectController@workspace` | Main workspace shell; selects the first project by `id ASC` (empty state if none exist; `HTTP 404` for invalid explicit `?project=` — P-03). Task filtering is deferred to Phase 6. |
 | `GET` | `/projects` | `projects.index` | `ProjectController@index` | List projects with task counts and edit/delete actions |
 | `GET` | `/projects/create` | `projects.create` | `ProjectController@create` | Render create project form |
 | `POST` | `/projects` | `projects.store` | `ProjectController@store` | Validate and create a project |
@@ -123,6 +123,14 @@ All routes live in `routes/web.php` and inherit Laravel's `web` middleware group
 - Scoping the reorder route under `/projects/{project}/tasks/reorder` makes the project boundary explicit via route model binding and keeps cross-project tampering simple to reject.
 - Standard `Task` edit/update/delete routes use implicit route model binding; `404` is returned automatically for unknown IDs.
 - No `routes/api.php` is needed; browser `fetch()` sends the CSRF token header (`X-CSRF-TOKEN`) and receives structured JSON from `PATCH /projects/{project}/tasks/reorder`.
+
+### Phase 5 Implementation Record
+
+- `ProjectController` currently owns the workspace shell and the complete project CRUD route set. It uses deterministic `id ASC` ordering, implicit `Project` binding, and safe redirects with flash feedback.
+- `StoreProjectRequest` and `UpdateProjectRequest` trim names before validation, enforce non-empty strings and the 255-character limit, apply MySQL-collation-aware uniqueness rules, and allow an update to retain its current name.
+- Project creation and updates catch the expected MySQL duplicate-key race on `projects_name_unique` and return field-level validation feedback instead of exposing a database exception.
+- Project deletion runs inside a retried transaction, locks the project row with `SELECT ... FOR UPDATE`, checks for existing tasks, and relies on the `ON DELETE RESTRICT` foreign key as defense in depth. Tasks are never cascade-deleted.
+- The Phase 5 Blade views implement the approved responsive shell, escaped user data, CSRF tokens, field errors, empty states, native delete confirmation, and project-selector navigation. Task CRUD and ordering remain deferred to Phase 6/7.
 
 ## 5. Component Responsibilities
 

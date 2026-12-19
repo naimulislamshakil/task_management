@@ -13,6 +13,10 @@ const initializeConfirmationDialogs = () => {
 
             if (dialog.returnValue === 'confirm' && trigger) {
                 trigger.dispatchEvent(new CustomEvent('confirmed', { bubbles: true }));
+
+                if (trigger.dataset.confirmSubmit === 'true') {
+                    trigger.form?.requestSubmit(trigger);
+                }
             }
 
             dialog.__confirmTrigger = null;
@@ -25,6 +29,8 @@ const initializeConfirmationDialogs = () => {
         if (!trigger) {
             return;
         }
+
+        event.preventDefault();
 
         const dialog = document.querySelector(trigger.dataset.confirmTarget);
 

@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
+use Tests\Support\MySqlDatabaseTestCase;
 
-class ApplicationBootTest extends TestCase
+class ApplicationBootTest extends MySqlDatabaseTestCase
 {
     public function test_homepage_returns_successful_response(): void
     {

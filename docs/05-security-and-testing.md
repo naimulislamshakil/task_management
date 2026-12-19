@@ -39,8 +39,23 @@ Testing combines fast unit/feature tests with **mandatory MySQL integration test
 - Delete an empty project successfully.
 - Reject deletion of a project containing tasks (row remains intact, friendly error shown).
 - **Deterministic default project selection**: `/` with no `?project=` selects the first created project (`id ASC` — D-04).
-- Dropdown filtering on `/` displays only tasks belonging to the selected project.
+- Project selector navigation on `/` preserves the selected project in `?project=` and defaults to the first-created project. Task filtering is deferred to Phase 6 because task CRUD is not implemented yet.
 - **Invalid explicit `?project=` parameter** (non-numeric, nonexistent, or deleted) does **not** silently fall back to another project (D-04).
+
+### 2.5 Phase 5 verified results
+
+`ProjectManagementTest` contains 16 MySQL-backed feature tests covering:
+
+- successful trimmed creation, whitespace-only rejection, maximum-length rejection, case/accent-equivalent duplicate rejection, and self-update;
+- duplicate insert/update races converted to safe validation feedback;
+- deterministic listing order, empty-state actions, empty-project deletion, task-containing project protection, and data preservation;
+- implicit route binding with `404` responses for unknown and malformed project identifiers;
+- state-changing routes in the `web` middleware group with Blade CSRF tokens;
+- first-project default selection, explicit selection, invalid selection `404` behavior, and accessible form/confirmation semantics.
+
+The complete Phase 5 suite passed **58 tests and 215 assertions** against the isolated MySQL testing database. The PHPUnit test harness intentionally bypasses Laravel's CSRF middleware for feature requests; CSRF acceptance was therefore verified through route middleware inspection and rendered hidden tokens, while production requests continue to use the `web` middleware group.
+
+Project deletion is protected at two layers: application code locks the selected project row and checks for tasks inside a transaction, while the MySQL foreign key retains `ON DELETE RESTRICT` as defense in depth. No test or implementation path recreates databases, changes accounts, or targets the development database for destructive setup.
 
 ### 2.2 Task Management (`tests/Feature/TaskManagementTest.php`)
 

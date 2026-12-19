@@ -2,7 +2,7 @@
 
 Task Manager is a Laravel application foundation for a shared project-and-task management tool. It is being developed for the Coalition Technologies PHP/Laravel Developer technical assessment, with MySQL as the required relational database.
 
-> **Current state:** Phase 4 is implemented and verified. The responsive Blade shell, Tailwind design tokens, reusable UI components, and small shell interactions are complete. Phase 5 has not started and requires explicit approval.
+> **Current state:** Phase 5 is implemented and verified. The responsive Blade shell, project-management CRUD workflow, MySQL-safe validation, protected deletion flow, and project selector navigation are complete. Phase 6 has not started and requires explicit approval.
 
 ## Objectives
 
@@ -32,9 +32,18 @@ Task Manager is a Laravel application foundation for a shared project-and-task m
 - Responsive welcome workspace view with the approved centered container, touch-sized controls, focus states, and no horizontal overflow at the available browser viewport.
 - Focused UI tests covering the shell, flash alert semantics, error alert semantics, and empty-state action slot.
 
+## Implemented in Phase 5
+
+- `ProjectController` with deterministic project listing, create/edit/update flows, locked safe deletion, and friendly flash feedback.
+- `StoreProjectRequest` and `UpdateProjectRequest` with trimmed names, non-empty/max-length rules, MySQL-collation-aware uniqueness validation, self-update support, and safe concurrent duplicate handling.
+- Project CRUD routes and responsive Blade views for listing, creating, editing, and deleting projects.
+- Empty states, field-level validation semantics, native delete confirmation, CSRF-protected forms, and route-model-binding `404` behavior.
+- Workspace project selector navigation with first-created-project defaulting and `404` responses for invalid explicit project IDs.
+- MySQL integration coverage for project CRUD, duplicate-name races, deletion protection, rollback/data preservation, selection behavior, and accessible view semantics.
+
 ### Planned functionality
 
-Project CRUD, task CRUD, task-priority services, drag-and-drop reordering, and browser-facing task workflows remain planned for Phases 5–7. They are not implemented in the current Phase 4 commit.
+Task CRUD, task-priority services, drag-and-drop reordering, and browser-facing task workflows remain planned for Phases 6–7. They are not implemented in the current Phase 5 commit.
 
 ## Technology stack
 
@@ -64,16 +73,16 @@ The application does not create, recreate, or alter database accounts. Use the o
 The project follows Laravel’s native MVC structure with small, explicit layers:
 
 ```text
-HTTP / Blade UI (planned in Phases 4–7)
+HTTP / Blade UI (implemented through Phase 5)
         |
-Controllers and Form Requests (planned)
+ProjectController + project Form Requests (implemented in Phase 5)
         |
 Eloquent Models + domain services (models implemented in Phase 3)
         |
 MySQL migrations, constraints, transactions, and dedicated accounts
 ```
 
-Phases 3 and 4 contain migrations, models, factories, seeders, database tests, the base Blade shell, reusable UI components, and shell-level browser behavior. Controllers, Form Requests, priority services, project/task screens, and reordering behavior remain planned work. No repository abstraction, API platform, or unnecessary framework layer has been introduced.
+Phases 3–5 contain migrations, models, factories, seeders, database tests, the base Blade shell, reusable UI components, project CRUD controllers and requests, project views, and project-selector navigation. Task controllers, priority services, task screens, and reordering behavior remain planned work. No repository abstraction, API platform, or unnecessary framework layer has been introduced.
 
 ## Database design
 
@@ -177,14 +186,15 @@ composer check-platform-reqs
 npm run build
 ```
 
-The Phase 4 verification run passed **42 tests, 0 failures, and 154 assertions**. This includes the Phase 3 MySQL coverage plus six UI shell tests. The full breakdown is recorded in [`docs/08-phase-4-completion-report.md`](docs/08-phase-4-completion-report.md).
+The Phase 5 verification run passed **58 tests, 0 failures, and 215 assertions** against the isolated MySQL testing database. This includes the Phase 3 database coverage, Phase 4 UI shell tests, and 16 Phase 5 project-management tests. The full breakdown is recorded in [`docs/09-phase-5-completion-report.md`](docs/09-phase-5-completion-report.md).
 
 ## Security considerations
 
 - `.env`, `.env.testing`, dependency directories, build output, and database dump extensions are ignored by Git.
 - Tracked environment examples contain placeholders only.
 - Database tests fail closed unless they use the testing environment, MySQL, `task_manager_test`, and the dedicated `task_manager_test` account.
-- Project names are protected by a database unique constraint.
+- Project names are trimmed, validated against the MySQL collation, protected by a database unique constraint, and handled safely when a concurrent duplicate race reaches the insert/update.
+- Project deletion runs in a transaction with a `FOR UPDATE` project-row lock, rejects projects containing tasks, and never cascade-deletes tasks.
 - Task priorities are protected by a composite unique constraint.
 - The task foreign key uses `ON DELETE RESTRICT`.
 - Authentication and user-level authorization are outside this assessment’s scope. This is a shared task manager and must not be exposed publicly without external authentication or network-level access controls.
@@ -197,9 +207,9 @@ The Phase 4 verification run passed **42 tests, 0 failures, and 154 assertions**
 | 1. Requirements, architecture, and environment verification | Completed and approved |
 | 2. Laravel project initialization | Completed and approved |
 | 3. Database foundation and Eloquent models | Completed and owner-verified |
-| 4. UI design system and base layout | Completed and verified; Phase 5 pending explicit approval |
-| 5. Project management | Pending explicit Phase 4 approval |
-| 6. Task management | Planned |
+| 4. UI design system and base layout | Completed and verified |
+| 5. Project management | Completed and verified; Phase 6 pending explicit approval |
+| 6. Task management | Planned; requires explicit Phase 5 approval |
 | 7. Drag-and-drop and priority management | Planned |
 | 8. Security, performance, and code quality review | Planned |
 | 9. Automated and manual application testing | Planned |
@@ -221,7 +231,7 @@ Existing commit history is not rewritten to retrofit this convention.
 
 ## Production deployment
 
-Production deployment is not applicable to the current Phase 3 foundation and is planned for the final delivery phase. Before any future deployment, the approved process must include:
+Production deployment is not applicable to the current assessment state and is planned for the final delivery phase. Before any future deployment, the approved process must include:
 
 ```bash
 composer install --no-dev --optimize-autoloader
@@ -245,6 +255,7 @@ The deployment environment must provide production-only secrets outside Git, `AP
 - [Development roadmap](docs/06-development-roadmap.md)
 - [Phase 3 completion report](docs/07-phase-3-completion-report.md)
 - [Phase 4 completion report](docs/08-phase-4-completion-report.md)
+- [Phase 5 completion report](docs/09-phase-5-completion-report.md)
 
 ## Author
 

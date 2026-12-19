@@ -20,7 +20,7 @@ class BaseLayoutTest extends TestCase
         $response->assertSee('Application foundation initialized');
         $response->assertSee('id="main-content"', false);
         $response->assertSee('id="app-confirm-dialog"', false);
-        $response->assertSee('Workspace ready');
+        $response->assertSee('No projects yet');
     }
 
     public function test_success_flash_message_uses_the_status_alert(): void
