@@ -1,18 +1,36 @@
-<!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="csrf-token" content="{{ csrf_token() }}">
-        <title>{{ config('app.name', 'Task Manager') }}</title>
-        @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
-            @vite(['resources/css/app.css', 'resources/js/app.js'])
-        @endif
-    </head>
-    <body class="min-h-screen bg-slate-50 text-slate-900 antialiased flex items-center justify-center p-6">
-        <main class="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-            <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Task Manager</h1>
-            <p class="mt-2 text-sm text-slate-600">Application foundation initialized</p>
-        </main>
-    </body>
-</html>
+@extends('layouts.app')
+
+@section('title', 'Workspace')
+
+@section('content')
+    <div class="space-y-6">
+        <section class="rounded-card border border-border bg-surface p-6 shadow-xs sm:p-8" aria-labelledby="workspace-title">
+            <div class="max-w-2xl">
+                <p class="text-sm font-medium text-primary">Task workspace</p>
+                <h1 id="workspace-title" class="mt-2 text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">
+                    Task Manager
+                </h1>
+                <p class="mt-3 max-w-xl text-base leading-7 text-text-secondary">
+                    Application foundation initialized
+                </p>
+            </div>
+        </section>
+
+        <section class="rounded-card border border-border bg-surface shadow-xs" aria-labelledby="workspace-ready-title">
+            <x-empty-state
+                title="Workspace ready"
+                message="Project and task workflows will appear here as they are implemented."
+                icon="＋"
+            >
+                <x-slot:action>
+                    <a
+                        href="{{ url('/projects') }}"
+                        class="inline-flex min-h-11 items-center justify-center rounded-input bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    >
+                        Manage Projects
+                    </a>
+                </x-slot:action>
+            </x-empty-state>
+        </section>
+    </div>
+@endsection

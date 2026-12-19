@@ -81,3 +81,14 @@ All interactive text and badge combinations must maintain at least **WCAG AA** c
 - `resources/js/app.js`: Entry point initializing confirmation dialogs, project selector auto-navigation, form submit double-click guards, and task reordering module.
 - `resources/js/task-reorder.js`: Isolated module encapsulating SortableJS setup, Move Up / Move Down buttons, snapshot/rollback, `fetch()` with CSRF token, badge syncing, disabled/loading state, and live-region announcements.
 - **No large inline `<script>` blocks** or duplicated CSS rules inside Blade templates.
+
+## 8. Phase 4 Implementation Record
+
+- `resources/css/app.css` defines the approved `@theme` color, typography, radius, and elevation tokens. The font stack starts with Inter and falls back to the system sans stack.
+- `resources/views/layouts/app.blade.php` provides the HTML document shell, CSRF metadata, conditional Vite asset references, accessible header/navigation, flash region, main landmark, and confirmation dialog mount.
+- `resources/views/components/alert.blade.php` supports success, error, and warning semantics with dismissible controls and `role="status"` or `role="alert"`.
+- `resources/views/components/confirm-dialog.blade.php` uses the native `<dialog>` element and exposes a confirmed event hook without inline JavaScript.
+- `resources/views/components/empty-state.blade.php` supports an icon, title, message, and optional action slot.
+- `resources/views/components/form-error.blade.php` renders field-level messages with an addressable error ID and alert semantics.
+- `resources/js/app.js` contains only shell behavior. Task reordering, project CRUD, task CRUD, priority mutations, and API behavior remain deferred to their approved phases.
+- `resources/views/welcome.blade.php` now consumes the shared layout and demonstrates the shell without adding business endpoints or database behavior.

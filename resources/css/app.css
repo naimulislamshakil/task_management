@@ -6,6 +6,35 @@
 @source '../**/*.js';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --color-primary: #4f46e5;
+    --color-primary-hover: #4338ca;
+    --color-primary-subtle: #eef2ff;
+    --color-page: #f8fafc;
+    --color-surface: #ffffff;
+    --color-border: #e2e8f0;
+    --color-text-primary: #0f172a;
+    --color-text-secondary: #475569;
+    --color-danger: #dc2626;
+    --color-success: #059669;
+    --radius-input: 0.5rem;
+    --radius-card: 0.75rem;
+    --shadow-xs: 0 1px 2px 0 rgb(15 23 42 / 0.04);
+}
+
+@layer base {
+    html {
+        font-family: var(--font-sans);
+    }
+
+    body {
+        min-width: 320px;
+    }
+}
+
+@layer components {
+    .js-drag-handle {
+        touch-action: none;
+    }
 }
