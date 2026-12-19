@@ -78,7 +78,7 @@ All interactive text and badge combinations must maintain at least **WCAG AA** c
 ## 7. CSS & JavaScript Organization
 
 - `resources/css/app.css`: `@import "tailwindcss";`, `@theme` tokens (colors, font family), minimal SortableJS ghost/chosen helper classes.
-- `resources/js/app.js`: Entry point initializing confirmation dialogs, project selector auto-navigation, form submit double-click guards, and task reordering module.
+- `resources/js/app.js`: Entry point initializing confirmation dialogs, project selector auto-navigation, and form submit double-click guards. The task reordering module remains a Phase 7 deliverable.
 - `resources/js/task-reorder.js`: Isolated module encapsulating SortableJS setup, Move Up / Move Down buttons, snapshot/rollback, `fetch()` with CSRF token, badge syncing, disabled/loading state, and live-region announcements.
 - **No large inline `<script>` blocks** or duplicated CSS rules inside Blade templates.
 
@@ -90,5 +90,12 @@ All interactive text and badge combinations must maintain at least **WCAG AA** c
 - `resources/views/components/confirm-dialog.blade.php` uses the native `<dialog>` element and exposes a confirmed event hook without inline JavaScript.
 - `resources/views/components/empty-state.blade.php` supports an icon, title, message, and optional action slot.
 - `resources/views/components/form-error.blade.php` renders field-level messages with an addressable error ID and alert semantics.
-- `resources/js/app.js` contains only shell behavior. Task reordering, project CRUD, task CRUD, priority mutations, and API behavior remain deferred to their approved phases.
+- At the end of Phase 4, `resources/js/app.js` contained only shell behavior; task reordering remains deferred to Phase 7. Phase 5/6 use the same confirmation, selector, submit-guard, and accessible Blade patterns for project/task CRUD.
 - `resources/views/welcome.blade.php` now consumes the shared layout and demonstrates the shell without adding business endpoints or database behavior.
+
+## 9. Phase 6 Implementation Record
+
+- The workspace now renders the selected project's tasks in ascending priority order with a priority badge, task name, created/updated timestamps, edit action, and confirmed delete action.
+- Task creation is an inline, CSRF-protected form with a labelled input, maxlength, submit guard, duplicate-name guidance, and field-level validation feedback.
+- The workspace distinguishes the no-project state from the no-task state. Task edit uses the existing responsive form pattern and explains that project and priority remain unchanged.
+- No drag handle, Move Up/Move Down control, SortableJS activation, reorder endpoint, or fake client-side task state was added; those controls are Phase 7 scope.

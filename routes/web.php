@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\TaskController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [ProjectController::class, 'workspace'])->name('workspace');
@@ -12,4 +13,11 @@ Route::controller(ProjectController::class)->group(function (): void {
     Route::get('/projects/{project}/edit', 'edit')->name('projects.edit');
     Route::match(['put', 'patch'], '/projects/{project}', 'update')->name('projects.update');
     Route::delete('/projects/{project}', 'destroy')->name('projects.destroy');
+});
+
+Route::controller(TaskController::class)->group(function (): void {
+    Route::post('/tasks', 'store')->name('tasks.store');
+    Route::get('/tasks/{task}/edit', 'edit')->name('tasks.edit');
+    Route::match(['put', 'patch'], '/tasks/{task}', 'update')->name('tasks.update');
+    Route::delete('/tasks/{task}', 'destroy')->name('tasks.destroy');
 });

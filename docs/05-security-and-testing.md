@@ -39,7 +39,7 @@ Testing combines fast unit/feature tests with **mandatory MySQL integration test
 - Delete an empty project successfully.
 - Reject deletion of a project containing tasks (row remains intact, friendly error shown).
 - **Deterministic default project selection**: `/` with no `?project=` selects the first created project (`id ASC` — D-04).
-- Project selector navigation on `/` preserves the selected project in `?project=` and defaults to the first-created project. Task filtering is deferred to Phase 6 because task CRUD is not implemented yet.
+- Project selector navigation on `/` preserves the selected project in `?project=` and defaults to the first-created project. The selected project's tasks are now rendered by the Phase 6 workspace; task reordering remains deferred to Phase 7.
 - **Invalid explicit `?project=` parameter** (non-numeric, nonexistent, or deleted) does **not** silently fall back to another project (D-04).
 
 ### 2.5 Phase 5 verified results
@@ -68,6 +68,19 @@ Project deletion is protected at two layers: application code locks the selected
 - Delete first, middle, and last tasks; verify remaining tasks normalize sequentially to `1..N` with zero gaps.
 - **Timestamp precision on delete (D-03)**: verify shifted tasks (`priority > deleted`) update `updated_at`, while unaffected tasks (`priority < deleted`) preserve their original `updated_at`.
 - Verify independent priority sequences across multiple projects.
+
+### 2.6 Phase 6 verified results
+
+Phase 6 added **14** MySQL-backed task-management tests and **4** MySQL-backed `TaskPriorityService` tests. They cover:
+
+- trimmed task creation, required existing-project validation, empty/overlong names, timestamps, duplicate names, project-scoped priority allocation, and per-project `order_version` changes;
+- the parent-project `FOR UPDATE` lock in the creation path, protected task edits, attempted project/priority/version tampering, and unchanged project version during name edits;
+- first/middle/last deletion behavior, collision-free normalization to `1..N`, timestamp preservation for unaffected rows, timestamp updates for shifted rows, cross-project isolation, rollback, and version lifecycle;
+- route-model-binding `404` responses, `web` middleware assignment, CSRF tokens, no-task empty state, task timestamps, and accessible edit/delete actions.
+
+The complete Phase 6 suite passed **76 tests and 309 assertions** against the isolated MySQL testing database. The tests verify the parent-row locking path used to serialize same-project priority allocation; no drag-and-drop, reorder endpoint, or multi-tab stale-order behavior was added because those are Phase 7 requirements.
+
+Task mutations do not accept client-provided `priority` or `order_version`. Only `TaskPriorityService` assigns priorities and increments the project version. Failed service mutations roll back the task, normalization, and version changes together.
 
 ### 2.3 Priority Reordering (`tests/Feature/TaskReorderingTest.php` & `tests/Unit/TaskPriorityServiceTest.php`)
 

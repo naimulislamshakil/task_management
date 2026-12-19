@@ -35,6 +35,8 @@ class ProjectController extends Controller
             $selectedProject = $projects->first();
         }
 
+        $selectedProject?->load('tasks');
+
         return view('welcome', compact('projects', 'selectedProject'));
     }
 

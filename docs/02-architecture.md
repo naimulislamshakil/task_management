@@ -105,7 +105,7 @@ All routes live in `routes/web.php` and inherit Laravel's `web` middleware group
 
 | Method | URI | Route Name | Controller Action | Purpose |
 |---|---|---|---|---|
-| `GET` | `/` | `workspace` | `ProjectController@workspace` | Main workspace shell; selects the first project by `id ASC` (empty state if none exist; `HTTP 404` for invalid explicit `?project=` — P-03). Task filtering is deferred to Phase 6. |
+| `GET` | `/` | `workspace` | `ProjectController@workspace` | Main workspace; selects the first project by `id ASC`, displays its tasks in ascending priority order, shows the no-project/no-task states, and returns `HTTP 404` for invalid explicit `?project=` — P-03. |
 | `GET` | `/projects` | `projects.index` | `ProjectController@index` | List projects with task counts and edit/delete actions |
 | `GET` | `/projects/create` | `projects.create` | `ProjectController@create` | Render create project form |
 | `POST` | `/projects` | `projects.store` | `ProjectController@store` | Validate and create a project |
@@ -130,7 +130,15 @@ All routes live in `routes/web.php` and inherit Laravel's `web` middleware group
 - `StoreProjectRequest` and `UpdateProjectRequest` trim names before validation, enforce non-empty strings and the 255-character limit, apply MySQL-collation-aware uniqueness rules, and allow an update to retain its current name.
 - Project creation and updates catch the expected MySQL duplicate-key race on `projects_name_unique` and return field-level validation feedback instead of exposing a database exception.
 - Project deletion runs inside a retried transaction, locks the project row with `SELECT ... FOR UPDATE`, checks for existing tasks, and relies on the `ON DELETE RESTRICT` foreign key as defense in depth. Tasks are never cascade-deleted.
-- The Phase 5 Blade views implement the approved responsive shell, escaped user data, CSRF tokens, field errors, empty states, native delete confirmation, and project-selector navigation. Task CRUD and ordering remain deferred to Phase 6/7.
+- The Phase 5 Blade views implement the approved responsive shell, escaped user data, CSRF tokens, field errors, empty states, native delete confirmation, and project-selector navigation. Task ordering remains deferred to Phase 7.
+
+### Phase 6 Implementation Record
+
+- `TaskController` owns `POST /tasks`, `GET /tasks/{task}/edit`, `PUT/PATCH /tasks/{task}`, and `DELETE /tasks/{task}`. Task editing receives only the validated `name`, so project ownership and priority cannot be reassigned through the form.
+- `StoreTaskRequest` trims task names and validates a required existing `project_id` plus a required string name up to 255 characters. Duplicate task names remain allowed by D-02. `UpdateTaskRequest` validates only the trimmed task name.
+- `TaskPriorityService::createTask()` locks the parent project row with `FOR UPDATE`, computes `MAX(priority) + 1`, inserts the task, and increments `projects.order_version` exactly once inside a retried transaction.
+- `TaskPriorityService::deleteTask()` locks the parent project and target task, deletes the task, shifts remaining rows into a disjoint temporary priority band, assigns final `1..N` priorities, updates `updated_at` only for changed final positions, and increments `order_version` once. Any exception rolls back the deletion, normalization, and version update.
+- The workspace now renders the selected project's ordered tasks with priority badges, timestamps, create/edit/delete actions, CSRF-protected forms, accessible errors, and a distinct no-task empty state. Drag-and-drop, keyboard reordering, and the reorder endpoint remain Phase 7 work.
 
 ## 5. Component Responsibilities
 

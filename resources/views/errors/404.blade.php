@@ -5,8 +5,8 @@
 @section('content')
     <section class="rounded-card border border-border bg-surface shadow-xs" aria-labelledby="not-found-title">
         <x-empty-state
-            title="Project not found"
-            message="The project requested by this link does not exist. Return to the workspace to choose another project."
+            title="Resource not found"
+            message="The requested project or task does not exist. Return to the workspace to continue."
             icon="?"
         >
             <x-slot:action>

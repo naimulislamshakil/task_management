@@ -12,6 +12,6 @@ class ApplicationBootTest extends MySqlDatabaseTestCase
 
         $response->assertOk();
         $response->assertSee('Task Manager');
-        $response->assertSee('Application foundation initialized');
+        $response->assertSee('Organize projects and tasks in one focused workspace.');
     }
 }

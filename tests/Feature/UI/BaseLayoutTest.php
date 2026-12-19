@@ -17,7 +17,7 @@ class BaseLayoutTest extends TestCase
         $response->assertOk();
         $response->assertSee('meta name="csrf-token"', false);
         $response->assertSee('Manage Projects');
-        $response->assertSee('Application foundation initialized');
+        $response->assertSee('Organize projects and tasks in one focused workspace.');
         $response->assertSee('id="main-content"', false);
         $response->assertSee('id="app-confirm-dialog"', false);
         $response->assertSee('No projects yet');

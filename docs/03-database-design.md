@@ -21,16 +21,14 @@ erDiagram
     PROJECTS ||--o{ TASKS : "has many (ON DELETE RESTRICT)"
     PROJECTS {
         bigint_unsigned id PK
-        varchar_255 name "NOT NULL, UNIQUE (D-01)"
-        int_unsigned order_version "NOT NULL DEFAULT 0 (P-01)"
+        varchar_255 name "NOT NULL, duplicates allowed (D-02)"
         timestamp created_at "Laravel managed"
         timestamp updated_at "Laravel managed"
     }
     TASKS {
         bigint_unsigned id PK
         bigint_unsigned project_id FK "NOT NULL"
-        varchar_255 name "NOT NULL, UNIQUE (D-01)"
-        int_unsigned order_version "NOT NULL DEFAULT 0 (P-01)"
+        varchar_255 name "NOT NULL, duplicates allowed (D-02)"
         int_unsigned priority "NOT NULL"
         timestamp created_at "Laravel managed"
         timestamp updated_at "Laravel managed"
@@ -232,4 +230,18 @@ Under `projects` `FOR UPDATE` lock:
 - Testing lifecycle verification (only against isolated `task_manager_test` after confirming `SELECT DATABASE()` / `CURRENT_USER()`): `php artisan migrate:fresh --env=testing`, `php artisan migrate:rollback --env=testing`, `php artisan migrate --env=testing`.
 - **Verification status**:
   - **Testing database (`task_manager_test`, owner-verified on Ubuntu host)**: MySQL `8.4.13`, authenticated as `task_manager_test@127.0.0.1`, Laravel PDO connectivity PASS, `DatabaseSafetyGuard` PASS, fresh migration / rollback / re-migration PASS, `SHOW CREATE TABLE` / `SHOW INDEX` / FK inspection PASS (`InnoDB`, `utf8mb4_unicode_ci`, `projects_name_unique`, `tasks_project_id_priority_unique`, `tasks_project_id_foreign` with `ON DELETE RESTRICT`, no redundant `project_id` index), and `36/36` PHPUnit tests (`130` assertions, `0.96s`) PASS.
-  - **Development database (`task_manager`)**: owner-verified on the Ubuntu host with MySQL `8.4.13`, account `task_manager@127.0.0.1`, TCP port `3306`, Laravel PDO connectivity, configuration cache clearing, and schema-scoped account privileges all passing. Migration repository creation, `projects` migration, `tasks` migration, and final migration status all passed; both migrations executed successfully in batch `1`. The owner also verified that `task_manager` cannot access `task_manager_test` and `task_manager_test` cannot access `task_manager` (`ERROR 1044 (42000)` in both expected-denial checks).
+- **Development database (`task_manager`)**: owner-verified on the Ubuntu host with MySQL `8.4.13`, account `task_manager@127.0.0.1`, TCP port `3306`, Laravel PDO connectivity, configuration cache clearing, and schema-scoped account privileges all passing. Migration repository creation, `projects` migration, `tasks` migration, and final migration status all passed; both migrations executed successfully in batch `1`. The owner also verified that `task_manager` cannot access `task_manager_test` and `task_manager_test` cannot access `task_manager` (`ERROR 1044 (42000)` in both expected-denial checks).
+
+## 9. Phase 6 Implementation Artifacts
+
+### Task priority service
+
+- `app/Services/TaskPriorityService.php` owns task creation and deletion priority invariants. It uses the approved parent-project lock order, `DB::transaction(..., 3)`, explicit unsigned-range guards, and a collision-free temporary priority band during deletion normalization.
+- Task creation appends at `MAX(priority) + 1`, persists `project_id` and `priority` in trusted service code, and increments `projects.order_version` once after the insert succeeds.
+- Task deletion re-fetches the target task under the project lock, normalizes all remaining tasks to `1..N`, preserves timestamps for unchanged final priorities, updates changed rows, and increments `order_version` once after successful normalization.
+
+### Phase 6 database behavior
+
+- No migration or table was added. The existing `tasks_project_id_priority_unique` index remains the database enforcement for project-scoped priority uniqueness.
+- `TaskController` and its Form Requests never accept client-provided `priority` or `order_version` as writable fields. Only the service can assign priorities or increment the project version.
+- MySQL-backed tests cover project-scoped allocation, parent-row locking, deletion normalization, timestamp preservation, rollback, cross-project isolation, and the existing composite unique constraint.

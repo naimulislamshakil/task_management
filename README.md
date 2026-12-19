@@ -2,7 +2,7 @@
 
 Task Manager is a Laravel application foundation for a shared project-and-task management tool. It is being developed for the Coalition Technologies PHP/Laravel Developer technical assessment, with MySQL as the required relational database.
 
-> **Current state:** Phase 5 is implemented and verified. The responsive Blade shell, project-management CRUD workflow, MySQL-safe validation, protected deletion flow, and project selector navigation are complete. Phase 6 has not started and requires explicit approval.
+> **Current state:** Phase 6 is implemented and verified. The responsive Blade shell, project-management CRUD workflow, task CRUD workflow, MySQL-safe priority allocation, protected deletion normalization, and project selector workspace are complete. Phase 7 has not started and requires explicit approval.
 
 ## Objectives
 
@@ -41,9 +41,17 @@ Task Manager is a Laravel application foundation for a shared project-and-task m
 - Workspace project selector navigation with first-created-project defaulting and `404` responses for invalid explicit project IDs.
 - MySQL integration coverage for project CRUD, duplicate-name races, deletion protection, rollback/data preservation, selection behavior, and accessible view semantics.
 
+## Implemented in Phase 6
+
+- `TaskController` with task creation, editing, and deletion routes following Laravel route-model-binding conventions.
+- `StoreTaskRequest` and `UpdateTaskRequest` with trimmed names, required existing-project validation, 255-character limits, and protected project/priority attributes during edits.
+- Reusable `TaskPriorityService` with parent-project `FOR UPDATE` locking, append-only priority allocation, project-scoped `order_version` increments, collision-free deletion normalization, and transaction rollback.
+- Responsive task workspace UI with task creation, priority badges, escaped names, timestamps, edit/delete controls, CSRF protection, accessible validation feedback, and distinct no-task/no-project states.
+- MySQL-backed feature and service tests for project-scoped priorities, duplicate task names, timestamp preservation, rollback, cross-project isolation, invalid identifiers, middleware, and accessible task actions.
+
 ### Planned functionality
 
-Task CRUD, task-priority services, drag-and-drop reordering, and browser-facing task workflows remain planned for Phases 6–7. They are not implemented in the current Phase 5 commit.
+Drag-and-drop reordering, keyboard Move Up/Move Down controls, stale reorder conflict handling, and the reorder endpoint remain planned for Phase 7. They are not implemented in the current Phase 6 commit.
 
 ## Technology stack
 
@@ -73,16 +81,16 @@ The application does not create, recreate, or alter database accounts. Use the o
 The project follows Laravel’s native MVC structure with small, explicit layers:
 
 ```text
-HTTP / Blade UI (implemented through Phase 5)
+HTTP / Blade UI (implemented through Phase 6)
         |
-ProjectController + project Form Requests (implemented in Phase 5)
+ProjectController + TaskController + project/task Form Requests
         |
-Eloquent Models + domain services (models implemented in Phase 3)
+Eloquent Models + TaskPriorityService
         |
 MySQL migrations, constraints, transactions, and dedicated accounts
 ```
 
-Phases 3–5 contain migrations, models, factories, seeders, database tests, the base Blade shell, reusable UI components, project CRUD controllers and requests, project views, and project-selector navigation. Task controllers, priority services, task screens, and reordering behavior remain planned work. No repository abstraction, API platform, or unnecessary framework layer has been introduced.
+Phases 3–6 contain migrations, models, factories, seeders, database tests, the base Blade shell, reusable UI components, project/task controllers and requests, project/task views, project-selector navigation, and the reusable task priority service. Reordering behavior remains planned for Phase 7. No repository abstraction, API platform, or unnecessary framework layer has been introduced.
 
 ## Database design
 
@@ -186,7 +194,7 @@ composer check-platform-reqs
 npm run build
 ```
 
-The Phase 5 verification run passed **58 tests, 0 failures, and 215 assertions** against the isolated MySQL testing database. This includes the Phase 3 database coverage, Phase 4 UI shell tests, and 16 Phase 5 project-management tests. The full breakdown is recorded in [`docs/09-phase-5-completion-report.md`](docs/09-phase-5-completion-report.md).
+The Phase 6 verification run passed **76 tests, 0 failures, and 309 assertions** against the isolated MySQL testing database. This includes the Phase 3 database coverage, Phase 4 UI shell tests, Phase 5 project-management tests, 14 Phase 6 task-management tests, and 4 priority-service tests. The full breakdown is recorded in [`docs/10-phase-6-completion-report.md`](docs/10-phase-6-completion-report.md).
 
 ## Security considerations
 
@@ -195,6 +203,8 @@ The Phase 5 verification run passed **58 tests, 0 failures, and 215 assertions**
 - Database tests fail closed unless they use the testing environment, MySQL, `task_manager_test`, and the dedicated `task_manager_test` account.
 - Project names are trimmed, validated against the MySQL collation, protected by a database unique constraint, and handled safely when a concurrent duplicate race reaches the insert/update.
 - Project deletion runs in a transaction with a `FOR UPDATE` project-row lock, rejects projects containing tasks, and never cascade-deletes tasks.
+- Task creation and deletion lock the parent project row before priority-sensitive work, preventing same-project priority races while allowing independent projects to proceed separately.
+- Task deletion uses a collision-free temporary priority band, updates timestamps only for tasks whose final priority changes, increments `order_version` once on success, and rolls back all changes on failure.
 - Task priorities are protected by a composite unique constraint.
 - The task foreign key uses `ON DELETE RESTRICT`.
 - Authentication and user-level authorization are outside this assessment’s scope. This is a shared task manager and must not be exposed publicly without external authentication or network-level access controls.
@@ -208,9 +218,9 @@ The Phase 5 verification run passed **58 tests, 0 failures, and 215 assertions**
 | 2. Laravel project initialization | Completed and approved |
 | 3. Database foundation and Eloquent models | Completed and owner-verified |
 | 4. UI design system and base layout | Completed and verified |
-| 5. Project management | Completed and verified; Phase 6 pending explicit approval |
-| 6. Task management | Planned; requires explicit Phase 5 approval |
-| 7. Drag-and-drop and priority management | Planned |
+| 5. Project management | Completed and verified |
+| 6. Task management | Completed and verified; Phase 7 pending explicit approval |
+| 7. Drag-and-drop and priority management | Planned; requires explicit Phase 6 approval |
 | 8. Security, performance, and code quality review | Planned |
 | 9. Automated and manual application testing | Planned |
 | 10. README, deployment documentation, and packaging | Planned |
@@ -256,6 +266,7 @@ The deployment environment must provide production-only secrets outside Git, `AP
 - [Phase 3 completion report](docs/07-phase-3-completion-report.md)
 - [Phase 4 completion report](docs/08-phase-4-completion-report.md)
 - [Phase 5 completion report](docs/09-phase-5-completion-report.md)
+- [Phase 6 completion report](docs/10-phase-6-completion-report.md)
 
 ## Author
 
