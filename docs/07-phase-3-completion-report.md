@@ -35,6 +35,27 @@ Test breakdown:
 
 The owner also verified that `projects` and `tasks` use InnoDB and `utf8mb4_unicode_ci`; the expected primary, unique, and foreign-key structures are present; and `tasks` has no redundant single-column `project_id` index. The tasks foreign key references `projects.id` with `ON DELETE RESTRICT`.
 
+### Development database and privilege isolation
+
+The following results were also supplied and verified by the project owner directly on the Ubuntu host:
+
+- MySQL version: `8.4.13`
+- Database: `task_manager`
+- Username: `task_manager`
+- Host and port: `127.0.0.1:3306`
+- Authentication: **PASS**
+- Laravel PDO connectivity: **PASS**
+- Configuration cache clearing: **PASS**
+- Schema-scoped development account privileges: **PASS**
+- Migration repository creation: **PASS**
+- `projects` table migration: **PASS**
+- `tasks` table migration: **PASS**
+- Final migration status: **PASS**; both migrations executed successfully in batch `1`
+- Development account access to `task_manager_test`: **DENIED as expected** with `ERROR 1044 (42000)`
+- Testing account access to `task_manager`: **DENIED as expected** with `ERROR 1044 (42000)`
+
+The owner verified the grants for both dedicated accounts as schema-scoped. The raw grant output and credential values are intentionally not reproduced; the verification result is recorded without exposing secrets.
+
 ## Sandbox-executed acceptance checks
 
 | Check | Result |
@@ -45,14 +66,14 @@ The owner also verified that `projects` and `tasks` use InnoDB and `utf8mb4_unic
 | Database-safe unit and boot tests | PASS — 9 tests, 21 assertions |
 | `vendor/bin/pint --test` | PASS |
 | `npm run build` | PASS — Vite production build completed |
-| Development `php artisan migrate:status` | BLOCKED before SQL: configured MySQL authentication was rejected with `using password: NO` |
-| Development `php artisan migrate --no-interaction` | BLOCKED before SQL for the same reason; no development database was changed |
+| Development `php artisan migrate:status` | BLOCKED in this sandbox before SQL: configured MySQL authentication was rejected with `using password: NO`; superseded by the owner-verified host result above |
+| Development `php artisan migrate --no-interaction` | BLOCKED in this sandbox before SQL for the same reason; the sandbox did not change the development database |
 
-The development database was not recreated, rolled back, reseeded, or otherwise modified by the sandbox. The owner must run the commands below on the Ubuntu host using the existing configured credentials.
+The sandbox did not recreate, roll back, reseed, or otherwise modify either database. The owner completed the host-only checks using the existing configured credentials.
 
-## Required host-only development database verification
+## Host verification commands (reference)
 
-Run from the project root on the Ubuntu host. The `--password` option prompts without putting the password in shell history. Do not substitute credentials or run destructive migration commands against `task_manager`.
+These are the non-destructive commands used for the owner verification. The `--password` option prompts without putting the password in shell history. Do not substitute credentials or run destructive migration commands against `task_manager`.
 
 ```bash
 # Confirm the development account, schema, and server over TCP.
@@ -96,7 +117,14 @@ The grants output should show the approved schema-scoped privileges for each acc
 - No Phase 4–10 application functionality was added.
 - `.env` and `.env.testing` remain ignored; tracked environment examples contain placeholders only.
 - No tracked credentials, environment secrets, or SQL/database dump files were found.
+- The existing weak/shared credential exception is documented as local-only without revealing its value; production requires strong, distinct, rotated credentials and separate least-privilege runtime/migration accounts.
 
 ## Acceptance disposition
 
-All sandbox-executable quality gates passed, and the owner-verified MySQL test-database acceptance evidence is recorded above. Development-database account, migration, and cross-database isolation checks remain an explicit host-only action because this sandbox could not authenticate to the configured endpoint. No Phase 4 work should begin until the project owner reviews this report and explicitly approves continuation.
+All mandatory Phase 3 acceptance criteria passed: the owner verified both MySQL environments, migrations, schema/index/foreign-key structure, account privileges, and cross-database isolation; the owner-verified test run passed 36/36 tests; and all sandbox-executable quality gates passed. Phase 3 is fully completed. Phase 4 must not begin until the project owner gives explicit approval.
+
+The required final closure commit message is:
+
+```text
+📝 docs: finalize phase 3 database verification and README
+```

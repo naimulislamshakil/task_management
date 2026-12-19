@@ -121,4 +121,8 @@ Executed against a real **MySQL 8.x** test database (never skipped in favor of S
   - `DemoDataSeederTest`: `3/3`
   - `ProjectModelTest`: `7/7`
   - `TaskModelTest`: `4/4`
-- **Development DB verification**: the sandbox attempted both `php artisan migrate:status` and forward-only `php artisan migrate --no-interaction`, but the configured connection was rejected with `using password: NO` before any migration SQL ran. Connectivity, forward migrations, grants, and cross-database isolation remain pending host confirmation; exact non-destructive commands are in `docs/07-phase-3-completion-report.md`.
+- **Development DB verification**: owner-verified on the Ubuntu host with MySQL `8.4.13`, `task_manager` authenticated as `task_manager@127.0.0.1` over TCP `127.0.0.1:3306`. Laravel PDO connectivity, configuration cache clearing, schema-scoped account privileges, migration repository creation, both table migrations, and final migration status passed. Both migrations executed in batch `1`; cross-database access from either dedicated account was rejected with expected `ERROR 1044 (42000)`.
+
+### Local credential exception
+
+The owner-verified local assessment setup may retain an existing weak or shared database credential for development/testing compatibility. Its value is intentionally omitted. This exception is local-only and must never be copied to production; production requires strong, distinct, rotated credentials and separate least-privilege runtime/migration accounts.

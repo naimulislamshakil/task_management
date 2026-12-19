@@ -8,7 +8,7 @@ Every phase requires explicit approval before starting the next phase.
 |---|---|---|---|
 | **1** | Requirements, Architecture & Environment Verification | **Completed (Approved)** | Planning docs (`docs/01`–`06`), decision register (`D-01`–`D-07`, `P-01`–`P-03`), environment verification |
 | **2** | Laravel Project Initialization | **Completed (Approved)** | Laravel 12 scaffold (`a018dcf`), Git init, Composer/NPM deps (Tailwind v4, Vite, SortableJS, Pint, PHPUnit), `.env` setup |
-| **3** | Database Foundation & Eloquent Models | **Acceptance recorded (test DB verified; dev DB host check required)** | Migrations, `Project`/`Task` models, factories, `DemoDataSeeder`, fail-closed safety guard, 36/36 tests verified on MySQL 8.4.13 (`task_manager_test`) |
+| **3** | Database Foundation & Eloquent Models | **Completed (owner-verified)** | Migrations, `Project`/`Task` models, factories, `DemoDataSeeder`, fail-closed safety guard, 36/36 tests, development migrations, account privileges, and cross-database isolation verified on MySQL 8.4.13 |
 | **4** | UI Design System & Base Layout | Pending | Tailwind v4 `@theme` tokens, Inter font setup, `layouts/app.blade.php`, reusable Blade components (`alert`, `confirm-dialog`, `empty-state`, `form-error`), responsive shell |
 | **5** | Project Management | Pending | `ProjectController`, `Store/UpdateProjectRequest`, project CRUD views, delete restriction with lock check, project dropdown navigation, feature tests |
 | **6** | Task Management | Pending | `TaskPriorityService` (create/delete/normalize), `TaskController`, `Store/UpdateTaskRequest`, task views/forms, empty states, feature tests |
@@ -88,3 +88,17 @@ Because `composer create-project` requires an empty target directory and `docs/`
 | **P-01** | `projects.order_version` (`INT UNSIGNED NOT NULL DEFAULT 0`) | Approved for D-07 optimistic concurrency (to be implemented in Phase 3 migrations). |
 | **P-02** | Database collation (`utf8mb4_unicode_ci`) | Approved for consistent `utf8mb4` storage and `projects.name` uniqueness semantics. |
 | **P-03** | Invalid explicit `?project=` response | Approved as `HTTP 404 Not Found` (no silent fallback). |
+
+## 6. Permanent Phase Completion Workflow
+
+This workflow applies to every current and future phase:
+
+1. Complete only the approved implementation scope.
+2. Pass all mandatory automated tests, security checks, Laravel Pint, and relevant regression checks.
+3. Update `README.md`, the technical documentation, and the phase completion report so implemented and planned work remain distinct.
+4. Review the complete Git diff, verify that no credentials, environment secrets, or database dumps are tracked, and confirm the working tree is understood.
+5. Create an emoji-prefixed Conventional Commit, such as `🧪 test: add MySQL integration coverage`.
+6. Verify the authorized GitHub remote, push only a passing phase without force-pushing, and confirm the remote branch matches the local commit.
+7. Confirm the working tree is clean, return the phase report, and wait for explicit approval before starting the next phase.
+
+Existing commit history must not be rewritten solely to retrofit this convention.
