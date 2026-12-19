@@ -13,8 +13,8 @@ Every phase requires explicit approval before starting the next phase.
 | **5** | Project Management | **Completed (verified; approval required before Phase 6)** | `ProjectController`, `Store/UpdateProjectRequest`, project CRUD views, locked delete restriction, project selector navigation, 16 project-management feature tests, documentation, and quality-gate verification |
 | **6** | Task Management | **Completed (verified; approval required before Phase 7)** | `TaskPriorityService` (create/delete/normalize), `TaskController`, `Store/UpdateTaskRequest`, task workspace/forms, empty states, 14 task-management tests, 4 priority-service tests, documentation, and quality-gate verification |
 | **7** | Drag and Drop & Priority Management | **Completed (verified; approval required before Phase 8)** | `ReorderTasksRequest`, transaction-safe `TaskPriorityService::reorderTasks()`, `task-reorder.js` (SortableJS + keyboard Move Up/Down + rollback/reload), 13 reorder feature tests, documentation, and quality-gate verification |
-| **8** | Security, Performance & Code Quality Review | Pending; requires explicit Phase 7 approval | Security audit checklist, query/index review (`EXPLAIN` / `SHOW INDEX`), exception handling check, Laravel Pint pass |
-| **9** | Automated & Manual Testing | Pending | Full PHPUnit suite including MySQL 8 integration & concurrency tests, responsive/keyboard/drag-and-drop manual verification |
+| **8** | Security, Performance & Code Quality Review | **Completed (verified; approval required before Phase 9)** | Security acceptance audit, query/index review (`EXPLAIN` / `SHOW INDEX`), safe-error checks, dependency advisory scans, targeted regression tests, and Laravel Pint pass |
+| **9** | Automated & Manual Testing | Pending; requires explicit Phase 8 approval | Full PHPUnit suite including MySQL 8 integration & concurrency tests, responsive/keyboard/drag-and-drop manual verification |
 | **10** | README, Deployment Docs & ZIP Packaging | Pending | Custom `README.md`, deployment & shared-app security notes, `.env.example` check, decision on internal `docs/`, clean ZIP archive verified |
 
 ## 2. Phase Dependencies

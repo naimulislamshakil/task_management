@@ -177,3 +177,73 @@ Sandbox-executed read-only browser checks confirmed the workspace has no horizon
 ### Sensitive-data review
 
 The Phase 7 change set adds no credentials, environment files, application keys, private tokens, database dumps, or debug helpers. Existing local weak/shared database credentials remain an undocumented local-only exception; production must use strong, distinct credentials and least-privilege accounts.
+
+## Phase 8 Security, Performance, and Code-Quality Audit
+
+### Findings by severity
+
+#### Critical / high — none found
+
+No critical or high-severity defect was found in the reviewed code paths. No schema remediation was necessary.
+
+#### Medium — accepted deployment limitation: no authentication or authorization
+
+The application has no authentication or user-level authorization system. This is an explicit assessment scope boundary, not a hidden security control. Project selection is navigation only and must never be presented as authorization. The application must not be exposed publicly without external authentication or network-level access controls.
+
+#### Low / informational findings
+
+- PHPUnit's test environment bypasses normal CSRF middleware behavior. Route middleware assignment, rendered hidden tokens, the browser `X-CSRF-TOKEN` integration path, and a local no-token POST probe returning `419` were verified separately. The test harness result is not presented as runtime CSRF enforcement evidence.
+- The available runtime is PHP 8.5.4 while Composer resolution is pinned to PHP 8.3.0. Composer platform checks pass, but a real PHP 8.3 runtime run remains deferred.
+- Priority deletion and reordering intentionally perform per-task final updates after the collision-free temporary shift. This is linear in the selected project's task count and preserves unique-index safety and D-03 timestamp semantics; large-list load testing remains a Phase 9 recommendation.
+- The tracked `.env.example` keeps `APP_DEBUG=true` for local development convenience. Production guidance requires `APP_DEBUG=false`; a production deployment must provide its own environment configuration rather than reuse the local example unchanged.
+- No genuine multi-process or multi-tab timing run was executed in this environment. The stale-version path and lock/rollback behavior are covered by deterministic MySQL-backed tests; concurrent timing remains a Phase 9 recommendation.
+
+### Security acceptance checklist
+
+| Check | Evidence | Result |
+|---|---|---|
+| CSRF on mutations | `web` middleware, rendered tokens, `X-CSRF-TOKEN` fetch header, local no-token POST returned `419` | PASS; PHPUnit limitation documented |
+| Blade and DOM XSS prevention | Escaped Blade interpolation; no raw `{!! !!}`, `innerHTML`, `document.write`, or `insertAdjacentHTML`; JS uses `textContent` | PASS |
+| SQL/query binding safety | Eloquent/query-builder bindings; internal `DB::raw` expressions contain only guarded integer arithmetic | PASS |
+| Validation and type checks | Form Requests plus exact project-scoped task-set validation | PASS |
+| Mass assignment | `Project`/`Task` fillable allowlists; trusted IDs/priorities assigned explicitly | PASS |
+| Project-scoped operations | Parent lock and `where('project_id', ...)` task queries | PASS |
+| Stale conflicts | `order_version` checked under `FOR UPDATE`, mapped to `409` | PASS |
+| Safe 404/422/500 behavior | Binding/validation tests and debug-disabled generic 500 regression | PASS |
+| Production debug guidance | `APP_DEBUG=false` requirement documented | PASS |
+| Tracked secrets/dumps | Git sensitive-path scan and placeholder-only examples | PASS |
+| Dependency advisories | `composer audit`, `npm audit --omit=dev` | PASS; no advisories reported |
+
+### Database and performance evidence
+
+- The project list uses `withCount('tasks')` and deterministic `id ASC`; the selected task list is loaded once with the project-scoped composite index.
+- `EXPLAIN` showed indexed `ref` access and `Using index` for task filtering, counts, and locked priority reads. `SHOW INDEX` confirmed no redundant project-ID index.
+- The query-count regression test passed with exactly two SELECTs for a populated workspace request and no N+1 task loading.
+- Lock acquisition remains parent project first, then project-scoped task rows. `DB::transaction(..., 3)` retries create, delete, reorder, and project deletion paths. The composite unique index, `ON DELETE RESTRICT`, contiguous priorities, selective timestamps, version lifecycle, rollback, and project isolation remain covered by MySQL tests.
+
+### Code-quality review
+
+- Controllers remain thin and delegate priority invariants to `TaskPriorityService`.
+- Form Requests normalize and validate input consistently; models retain explicit fillable allowlists and integer casts.
+- Blade markup retains labelled controls, live-region semantics, escaped dynamic content, and confirmation behavior.
+- JavaScript uses safe text assignment and restores authoritative order after failure/conflict.
+- PHP syntax remains compatible with the project's PHP 8.3 target; no PHP 8.4/8.5-only syntax was introduced.
+- `composer audit` reported no Composer advisories and `npm audit --omit=dev` reported zero vulnerabilities.
+
+### Phase 8 regression and quality results
+
+The isolated MySQL suite passed **91 tests, 392 assertions, 0 failures, and 0 skipped**. The two new `SecurityPerformanceAuditTest` cases verify bounded workspace query count and generic debug-disabled HTTP 500 responses without SQL or stack-trace text. Full gate results are recorded in `docs/12-phase-8-security-performance-review.md`.
+
+### Phase 9 recommendations
+
+Phase 9 should perform the deferred checks rather than treating them as complete:
+
+1. Exercise desktop, tablet, and mobile browser layouts at `1280px`, `768px`, and `375px`.
+2. Execute real mouse/touch drag, keyboard Move Up/Move Down, focus restoration, rollback, and stale-order recovery in a browser with persisted task data.
+3. Run genuine multi-tab or multi-process MySQL concurrency tests for competing reorder, create, and delete requests.
+4. Run `EXPLAIN ANALYZE` and load tests with a production-like large task list to quantify the intentional linear normalization/reorder writes.
+5. Run the complete suite on an actual PHP 8.3 runtime in addition to the current PHP 8.5.4 environment.
+
+### Audit disposition
+
+Phase 8 security, integrity, performance, and code-quality acceptance checks pass within the documented evidence boundary. Authentication/authorization, real PHP 8.3 runtime verification, large-list load testing, and expanded manual/concurrency testing remain deferred and are not claimed as passed. Phase 9 requires explicit owner approval.

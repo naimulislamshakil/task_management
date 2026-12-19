@@ -148,6 +148,13 @@ All routes live in `routes/web.php` and inherit Laravel's `web` middleware group
 - Effective reorders update `updated_at` only for tasks whose final priority changes, increment `projects.order_version` once, and return the authoritative ordered task payload. Any exception rolls back the temporary shift and version update.
 - `task-reorder.js` wires the approved SortableJS handle and keyboard controls to the same endpoint, carries the CSRF token and cached version, preserves logical focus, announces results, and restores/reloads authoritative state after failures or stale conflicts.
 
+### Phase 8 Audit Record
+
+- The Phase 8 audit found no architectural defect requiring schema, account, authentication, authorization, repository, DTO, API, or frontend-framework changes.
+- Representative workspace and priority queries use the existing `projects` primary key and `tasks_project_id_priority_unique` composite index. Query-count regression coverage confirms the workspace loads project counts and the selected task list with two SELECTs rather than an N+1 pattern.
+- The existing parent-project lock order, retried transactions, exact task-set validation, collision-free temporary priority band, timestamp rules, `ON DELETE RESTRICT`, and `order_version` lifecycle remain approved and intact.
+- Authentication and authorization remain explicitly outside this assessment's scope; project selection is navigation, not user authorization.
+
 ## 5. Component Responsibilities
 
 ### `Project` & `Task` Models

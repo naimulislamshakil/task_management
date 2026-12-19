@@ -259,3 +259,11 @@ Under `projects` `FOR UPDATE` lock:
 ### Phase 7 database evidence
 
 The Phase 7 automated suite executed against the isolated MySQL testing database protected by the existing `DatabaseSafetyGuard`. It verified effective and no-op reorder behavior, stale-version rejection, exact-set and cross-project validation, timestamp preservation, project isolation, overflow protection, and rollback. No development database was targeted for destructive testing, and no schema or account was changed.
+
+## 11. Phase 8 Integrity and Performance Review
+
+- `SHOW INDEX FROM projects` showed only `PRIMARY` and `projects_name_unique`; `SHOW INDEX FROM tasks` showed only `PRIMARY` and the approved unique composite `tasks_project_id_priority_unique (project_id, priority)`. No redundant single-column `project_id` index exists.
+- Representative `EXPLAIN` plans used the composite task index with `type=ref` and `Using index` for project-scoped task retrieval, project counts, and locked priority reads. The ordered task query did not report a filesort. The project list used the project primary key plus an indexed dependent task-count subquery.
+- A measured workspace request with three projects and two tasks per project returned `HTTP 200` after exactly two SELECTs: one project list with `withCount('tasks')` and one selected-project task load. No task N+1 query pattern was observed.
+- The Phase 8 regression suite records the bounded query count and verifies that a debug-disabled server error returns `500` without SQLSTATE, stack-trace, or internal exception text.
+- No schema, index, foreign key, account, or migration change was necessary or approved during the audit. All database checks used the isolated MySQL testing database; the development database was not mutated.

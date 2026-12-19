@@ -2,7 +2,7 @@
 
 Task Manager is a Laravel application foundation for a shared project-and-task management tool. It is being developed for the Coalition Technologies PHP/Laravel Developer technical assessment, with MySQL as the required relational database.
 
-> **Current state:** Phase 7 is implemented and verified. The responsive Blade shell, project-management CRUD workflow, task CRUD workflow, MySQL-safe priority allocation, protected deletion normalization, project selector workspace, drag-and-drop reordering, keyboard reordering, and stale-order recovery are complete. Phase 8 has not started and requires explicit Phase 7 approval.
+> **Current state:** Phase 8 is implemented and verified. The responsive Blade shell, project-management CRUD workflow, task CRUD workflow, MySQL-safe priority allocation, protected deletion normalization, project selector workspace, drag-and-drop reordering, keyboard reordering, stale-order recovery, and the security/performance/code-quality audit are complete. Phase 9 has not started and requires explicit Phase 8 approval.
 
 ## Objectives
 
@@ -57,9 +57,17 @@ Task Manager is a Laravel application foundation for a shared project-and-task m
 - The task workspace now provides a dedicated SortableJS drag handle, keyboard-accessible Move Up / Move Down controls, live-region announcements, disabled in-flight controls, and rollback/reload recovery for failed or stale requests.
 - Phase 7 MySQL-backed tests cover effective and no-op reorders, stale conflicts, exact-set validation, cross-project isolation, timestamp behavior, overflow guards, rollback, route binding, middleware, CSRF markup, and accessible reorder semantics.
 
+## Implemented in Phase 8
+
+- Audited CSRF middleware and rendered tokens, Blade escaping, DOM text sinks, parameterized query usage, validation, mass-assignment allowlists, project scoping, stale conflicts, safe error responses, production debug guidance, and tracked-sensitive paths.
+- Audited parent-project locking, lock ordering, transaction retries, composite indexes, foreign-key restriction, contiguous priorities, timestamp rules, `order_version`, rollback, isolation, and unsigned bounds.
+- Verified representative MySQL plans with `EXPLAIN` and `SHOW INDEX`; measured the workspace request at two SELECT queries with no task N+1 pattern.
+- Added regression coverage for bounded workspace query count and generic HTTP 500 responses when debug is disabled.
+- Ran Composer and npm dependency advisory scans with no reported vulnerabilities. No schema, account, authentication, authorization, API, or frontend feature changes were added.
+
 ### Planned functionality
 
-Security/performance review, expanded manual responsive and multi-tab testing, and final packaging remain planned for later approved phases. They are not represented as implemented here.
+Expanded manual responsive and multi-tab testing, real PHP 8.3 runtime verification, and final packaging remain planned for later approved phases. They are not represented as implemented here.
 
 ## Technology stack
 
@@ -202,7 +210,7 @@ composer check-platform-reqs
 npm run build
 ```
 
-The Phase 7 verification run passed **89 tests, 0 failures, 0 skipped, and 384 assertions** against the isolated MySQL testing database. This includes all Phase 3–6 regression coverage, 13 Phase 7 reorder feature tests, and the priority-service coverage. The full breakdown is recorded in [`docs/11-phase-7-completion-report.md`](docs/11-phase-7-completion-report.md).
+The Phase 8 verification run passed **91 tests, 0 failures, 0 skipped, and 392 assertions** against the isolated MySQL testing database. This includes all Phase 3–7 regression coverage and two Phase 8 audit regression tests. The full breakdown is recorded in [`docs/12-phase-8-security-performance-review.md`](docs/12-phase-8-security-performance-review.md).
 
 ## Security considerations
 
@@ -215,6 +223,8 @@ The Phase 7 verification run passed **89 tests, 0 failures, 0 skipped, and 384 a
 - Task deletion uses a collision-free temporary priority band, updates timestamps only for tasks whose final priority changes, increments `order_version` once on success, and rolls back all changes on failure.
 - Task priorities are protected by a composite unique constraint.
 - The task foreign key uses `ON DELETE RESTRICT`.
+- Composer and npm dependency advisory scans reported no known vulnerabilities at audit time.
+- Representative MySQL `EXPLAIN` and `SHOW INDEX` checks use the approved primary and composite indexes; the workspace query-count regression test prevents a task N+1 regression.
 - Authentication and user-level authorization are outside this assessment’s scope. This is a shared task manager and must not be exposed publicly without external authentication or network-level access controls.
 - The local weak/shared credential exception is not valid for production. Production must use `APP_DEBUG=false`, strong distinct secrets, a dedicated least-privilege runtime account, protected secrets, HTTPS, and an approved deployment process.
 
@@ -228,9 +238,9 @@ The Phase 7 verification run passed **89 tests, 0 failures, 0 skipped, and 384 a
 | 4. UI design system and base layout | Completed and verified |
 | 5. Project management | Completed and verified |
 | 6. Task management | Completed and verified; Phase 7 approved and implemented |
-| 7. Drag-and-drop and priority management | Completed and verified; Phase 8 pending explicit approval |
-| 8. Security, performance, and code quality review | Planned |
-| 9. Automated and manual application testing | Planned |
+| 7. Drag-and-drop and priority management | Completed and verified; Phase 8 approved and implemented |
+| 8. Security, performance, and code quality review | Completed and verified; Phase 9 pending explicit approval |
+| 9. Automated and manual application testing | Planned; requires explicit Phase 8 approval |
 | 10. README, deployment documentation, and packaging | Planned |
 
 ## Development roadmap
@@ -276,6 +286,7 @@ The deployment environment must provide production-only secrets outside Git, `AP
 - [Phase 5 completion report](docs/09-phase-5-completion-report.md)
 - [Phase 6 completion report](docs/10-phase-6-completion-report.md)
 - [Phase 7 completion report](docs/11-phase-7-completion-report.md)
+- [Phase 8 security, performance, and code-quality review](docs/12-phase-8-security-performance-review.md)
 
 ## Author
 
