@@ -73,6 +73,13 @@ Task Manager is a Laravel application foundation for a shared project-and-task m
 - Benchmarked a 1,000-task project and recorded page query counts, reorder/delete timings, memory deltas, and `EXPLAIN ANALYZE` output without claiming unmeasured thresholds.
 - Confirmed the available runtime is PHP 8.5.4; PHP 8.3 runtime execution remains explicitly deferred because no PHP 8.3 binary is installed.
 
+### UI redesign checkpoint (Tasks 01–09)
+
+- Completed the Jira-inspired responsive application shell with reusable sidebar and top bar components, desktop sidebar collapse, mobile overlay behavior, accessible Settings navigation, and the Local Workspace avatar menu.
+- Redesigned the Projects listing as a responsive table with task counts, workspace links, preserved Edit/Delete actions, confirmation behavior, and a clean empty state.
+- Redesigned the Create Project and Edit Project pages with consistent breadcrumbs, headings, responsive white form cards, Jira-blue accents, and the existing shared form contracts.
+- These UI changes are presentation-only: no database schema, backend logic, routes, authentication, or dependencies were added for the redesign.
+
 ### Planned functionality
 
 Exact 768px/375px browser presets, real PHP 8.3 runtime verification, and final packaging remain deferred or planned for later approved phases. They are not represented as implemented here.

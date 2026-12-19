@@ -1,22 +1,31 @@
 @extends('layouts.app')
 
-@section('title', 'New Project')
+@section('title', 'Create Project')
 
 @section('content')
-    <div class="mx-auto max-w-2xl space-y-6">
-        <div>
-            <a
-                href="{{ route('projects.index') }}"
-                class="inline-flex min-h-11 items-center rounded-input px-2 text-sm font-medium text-text-secondary transition hover:bg-primary-subtle hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-            >
-                ← Back to projects
-            </a>
-            <p class="mt-6 text-sm font-medium text-primary">Project management</p>
-            <h1 class="mt-1 text-3xl font-semibold tracking-tight text-text-primary">Create a project</h1>
-            <p class="mt-2 text-sm leading-6 text-text-secondary">Give this workspace a clear, unique name.</p>
-        </div>
+    <div class="w-full max-w-3xl space-y-8">
+        <nav aria-label="Breadcrumb">
+            <ol class="flex flex-wrap items-center gap-2 text-sm">
+                <li>
+                    <a
+                        href="{{ route('projects.index') }}"
+                        class="inline-flex min-h-10 items-center rounded-input px-2 font-medium text-[#2563EB] transition hover:bg-[#EFF6FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
+                    >
+                        Projects
+                    </a>
+                </li>
+                <li class="text-slate-400" aria-hidden="true">/</li>
+                <li class="font-medium text-text-secondary" aria-current="page">Create Project</li>
+            </ol>
+        </nav>
 
-        <section class="rounded-card border border-border bg-surface p-6 shadow-xs sm:p-8" aria-labelledby="create-project-form-title">
+        <header>
+            <p class="text-sm font-medium text-[#2563EB]">Project management</p>
+            <h1 class="mt-1 text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">Create project</h1>
+            <p class="mt-3 max-w-xl text-sm leading-6 text-text-secondary">Give this workspace a clear, unique name.</p>
+        </header>
+
+        <section class="rounded-card border border-slate-200 bg-white p-5 shadow-xs sm:p-8" aria-labelledby="create-project-form-title">
             <h2 id="create-project-form-title" class="sr-only">Create project form</h2>
             @include('projects._form')
         </section>
