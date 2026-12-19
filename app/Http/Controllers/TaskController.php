@@ -6,6 +6,7 @@ use App\Enums\TaskStatus;
 use App\Exceptions\StaleTaskOrderException;
 use App\Http\Requests\MoveKanbanTasksRequest;
 use App\Http\Requests\ReorderTasksRequest;
+use App\Http\Requests\SearchTasksRequest;
 use App\Http\Requests\StoreTaskRequest;
 use App\Http\Requests\UpdateTaskRequest;
 use App\Models\Project;
@@ -20,6 +21,35 @@ use InvalidArgumentException;
 
 class TaskController extends Controller
 {
+    public function search(SearchTasksRequest $request): JsonResponse
+    {
+        $query = $request->validated('q') ?? '';
+
+        if ($query === '') {
+            return response()->json(['results' => []]);
+        }
+
+        $tasks = Task::query()
+            ->with('project:id,name')
+            ->where('name', 'like', "%{$query}%")
+            ->orderBy('project_id')
+            ->orderBy('priority')
+            ->orderBy('id')
+            ->limit(20)
+            ->get();
+
+        return response()->json([
+            'results' => $tasks->map(static fn (Task $task): array => [
+                'id' => $task->id,
+                'name' => $task->name,
+                'status' => $task->status->value,
+                'priority' => $task->priority,
+                'project_id' => $task->project_id,
+                'project_name' => $task->project->name,
+            ])->values(),
+        ]);
+    }
+
     public function store(StoreTaskRequest $request, TaskPriorityService $priorityService): RedirectResponse
     {
         $validated = $request->validated();

@@ -16,6 +16,7 @@ Route::controller(ProjectController::class)->group(function (): void {
 });
 
 Route::controller(TaskController::class)->group(function (): void {
+    Route::get('/tasks/search', 'search')->name('tasks.search');
     Route::post('/tasks', 'store')->name('tasks.store');
     Route::get('/tasks/{task}/edit', 'edit')->name('tasks.edit');
     Route::match(['put', 'patch'], '/tasks/{task}', 'update')->name('tasks.update');

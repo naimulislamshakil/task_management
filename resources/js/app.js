@@ -90,6 +90,241 @@ const initializeSubmitGuards = () => {
     });
 };
 
+const initializeTaskSearch = () => {
+    const container = document.querySelector('[data-task-search]');
+    const input = document.querySelector('[data-task-search-input]');
+    const results = document.querySelector('[data-task-search-results]');
+    const status = document.querySelector('[data-task-search-status]');
+    const list = document.querySelector('[data-task-search-list]');
+
+    if (
+        !(container instanceof HTMLElement) ||
+        !(input instanceof HTMLInputElement) ||
+        !(results instanceof HTMLElement) ||
+        !(status instanceof HTMLElement) ||
+        !(list instanceof HTMLUListElement)
+    ) {
+        return;
+    }
+
+    let debounceTimer = null;
+    let activeRequest = null;
+    let requestSequence = 0;
+    let isOpen = false;
+
+    const setStatus = (message) => {
+        status.textContent = message;
+        status.classList.toggle('hidden', !message);
+    };
+
+    const setOpen = (open, restoreFocus = false) => {
+        isOpen = open;
+        results.classList.toggle('hidden', !isOpen);
+        results.setAttribute('aria-hidden', String(!isOpen));
+        input.setAttribute('aria-expanded', String(isOpen));
+
+        if (!isOpen) {
+            list.replaceChildren();
+            setStatus('');
+        }
+
+        if (restoreFocus) {
+            input.focus();
+        }
+    };
+
+    const getItems = () => [...list.querySelectorAll('[data-task-search-item]')];
+
+    const focusItem = (index) => {
+        const items = getItems();
+
+        if (!items.length) {
+            return;
+        }
+
+        const nextIndex = Math.max(0, Math.min(index, items.length - 1));
+        items[nextIndex].focus();
+    };
+
+    const workspaceUrl = (projectId) => {
+        const numericProjectId = Number(projectId);
+
+        if (!Number.isSafeInteger(numericProjectId) || numericProjectId < 1) {
+            return null;
+        }
+
+        const url = new URL('/', window.location.origin);
+        url.searchParams.set('project', String(numericProjectId));
+        url.searchParams.set('view', 'board');
+
+        return url.toString();
+    };
+
+    const renderResults = (tasks) => {
+        list.replaceChildren();
+
+        if (!tasks.length) {
+            setStatus('No matching tasks.');
+            return;
+        }
+
+        setStatus('');
+
+        tasks.forEach((task) => {
+            const href = workspaceUrl(task.project_id);
+
+            if (!href || typeof task.name !== 'string' || typeof task.project_name !== 'string') {
+                return;
+            }
+
+            const item = document.createElement('li');
+            const link = document.createElement('a');
+            const name = document.createElement('span');
+            const metadata = document.createElement('span');
+
+            link.href = href;
+            link.dataset.taskSearchItem = 'true';
+            link.setAttribute('role', 'option');
+            link.setAttribute('tabindex', '-1');
+            link.className = 'block px-4 py-3 transition hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2563EB]';
+
+            name.className = 'block truncate text-sm font-semibold text-slate-900';
+            name.textContent = task.name;
+
+            metadata.className = 'mt-1 block truncate text-xs text-slate-500';
+            metadata.textContent = `${task.project_name} · ${String(task.status || '').replace(/^./, (character) => character.toUpperCase())} · Priority ${String(task.priority)}`;
+
+            link.append(name, metadata);
+            item.append(link);
+            list.append(item);
+        });
+
+        if (!list.children.length) {
+            setStatus('No matching tasks.');
+        }
+    };
+
+    const search = async () => {
+        const query = input.value.trim();
+
+        if (!query) {
+            setOpen(false);
+            return;
+        }
+
+        const sequence = ++requestSequence;
+        activeRequest?.abort();
+        activeRequest = new AbortController();
+
+        setOpen(true);
+        list.replaceChildren();
+        setStatus('Searching tasks...');
+
+        try {
+            const url = new URL(input.dataset.searchUrl || '/tasks/search', window.location.origin);
+            url.searchParams.set('q', query);
+            const response = await fetch(url, {
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+                signal: activeRequest.signal,
+            });
+
+            if (sequence !== requestSequence) {
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error('Search request failed.');
+            }
+
+            const payload = await response.json();
+
+            if (sequence !== requestSequence) {
+                return;
+            }
+
+            renderResults(Array.isArray(payload.results) ? payload.results : []);
+        } catch (error) {
+            if (error.name === 'AbortError' || sequence !== requestSequence) {
+                return;
+            }
+
+            list.replaceChildren();
+            setStatus('Unable to search tasks. Please try again.');
+        }
+    };
+
+    input.addEventListener('input', () => {
+        window.clearTimeout(debounceTimer);
+
+        if (!input.value.trim()) {
+            activeRequest?.abort();
+            requestSequence += 1;
+            setOpen(false);
+            return;
+        }
+
+        setOpen(true);
+        list.replaceChildren();
+        setStatus('Searching tasks...');
+        debounceTimer = window.setTimeout(search, 250);
+    });
+
+    input.addEventListener('keydown', (event) => {
+        const items = getItems();
+
+        if (event.key === 'Escape' && isOpen) {
+            event.preventDefault();
+            activeRequest?.abort();
+            requestSequence += 1;
+            setOpen(false, true);
+        }
+
+        if (event.key === 'ArrowDown' && isOpen && items.length) {
+            event.preventDefault();
+            focusItem(0);
+        }
+    });
+
+    results.addEventListener('keydown', (event) => {
+        const items = getItems();
+        const currentIndex = items.indexOf(document.activeElement);
+
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            setOpen(false, true);
+            return;
+        }
+
+        if (!items.length || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+            return;
+        }
+
+        event.preventDefault();
+
+        if (event.key === 'Home') {
+            focusItem(0);
+            return;
+        }
+
+        if (event.key === 'End') {
+            focusItem(items.length - 1);
+            return;
+        }
+
+        const nextIndex = event.key === 'ArrowDown'
+            ? (currentIndex + 1) % items.length
+            : (currentIndex - 1 + items.length) % items.length;
+        focusItem(nextIndex);
+    });
+
+    document.addEventListener('click', (event) => {
+        if (isOpen && !container.contains(event.target)) {
+            setOpen(false);
+        }
+    });
+};
+
 const initializeSettingsDropdown = () => {
     const toggle = document.querySelector('[data-settings-toggle]');
     const menu = document.querySelector('[data-settings-menu]');
@@ -348,6 +583,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initializeConfirmationDialogs();
     initializeProjectSelectors();
     initializeSubmitGuards();
+    initializeTaskSearch();
     initializeSettingsDropdown();
     initializeAccountDropdown();
     initializeSidebarToggle();

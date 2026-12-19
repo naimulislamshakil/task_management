@@ -2,7 +2,7 @@
 
 Task Manager is a Laravel application foundation for a shared project-and-task management tool. It is being developed for the Coalition Technologies PHP/Laravel Developer technical assessment, with MySQL as the required relational database.
 
-> **Current state:** Phase 9 is implemented and verified within its documented evidence boundary. The responsive Blade shell, project-management CRUD workflow, task CRUD workflow, MySQL-safe priority allocation, protected deletion normalization, project selector workspace, drag-and-drop reordering, keyboard reordering, stale-order recovery, security/performance/code-quality audit, end-to-end browser checks, genuine MySQL concurrency checks, and bounded performance benchmarks are complete. Group 04’s responsive List view redesign and status filtering are also implemented and verified. Phase 10 has not started and requires explicit owner approval.
+> **Current state:** Phase 9, Group 05 global task search, and Group 06 security/performance/final regression verification are complete within the documented evidence boundary. The responsive Blade shell, project-management CRUD workflow, task CRUD workflow, MySQL-safe priority allocation, protected deletion normalization, project selector workspace, Board/List views, drag-and-drop reordering, keyboard reordering, status filtering, global task search, stale-order recovery, security/performance/code-quality audit, end-to-end browser checks, genuine MySQL concurrency checks, and bounded performance benchmarks are implemented and verified. Phase 10 has not started and requires explicit owner approval.
 
 ## Objectives
 
@@ -87,9 +87,23 @@ Task Manager is a Laravel application foundation for a shared project-and-task m
 - Preserved Kanban behavior, project isolation, safe redirects, escaped task content, empty states, and page-level overflow protections.
 - This checkpoint does not add global search, schema changes, authentication, or authorization.
 
+### Global task search checkpoint (Group 05, Tasks 32–34)
+
+- Added a read-only, parameterized global task search endpoint with trimmed input, a 100-character limit, deterministic ordering, a 20-result cap, and safe empty-query handling.
+- Connected the existing top-bar search field to a debounced, keyboard-accessible result menu with loading, empty, error, outside-click, Escape, stale-response, and safe DOM-rendering behavior.
+- Search results show the task name, project name, status, and project context, then navigate to the existing project workspace without creating a task-details page or changing data.
+
+### Security, performance, and final regression checkpoint (Group 06, Tasks 35–38)
+
+- Verified mutation CSRF middleware registration and real no-token HTTP `419` responses for representative project, task, reorder, and Kanban mutations.
+- Composer and npm security audits reported no advisories. Sensitive-file, credential, debug-helper, PHP syntax, JavaScript syntax, Pint, Composer, build, and diff checks passed.
+- Verified independent-process MySQL serialization for competing reorder, create, delete, and project-deletion operations. Final project priorities remained unique and contiguous in each completed scenario.
+- Benchmarked Board, List, Search, and Kanban movement against an isolated 1,000-task fixture. The measurements and the non-covered `EXPLAIN` plan are recorded in [`docs/14-phase-6-security-performance-final-report.md`](docs/14-phase-6-security-performance-final-report.md).
+- Browser verification covered CRUD, all four task statuses, Board/List ordering, search, stale-version recovery, sidebar/mobile behavior, dropdowns, focus restoration, and exact 375/768/1024/1440 viewport metrics. A responsive screenshot artifact was unavailable, so the DOM and viewport measurements are the authoritative evidence.
+
 ### Planned functionality
 
-Exact 768px/375px browser presets, real PHP 8.3 runtime verification, and final packaging remain deferred or planned for later approved phases. They are not represented as implemented here.
+Real PHP 8.3 runtime execution and final packaging remain deferred or planned for later approved phases. They are not represented as implemented here. The available runtime was PHP 8.5.4; Composer platform checks passed, but that does not prove execution on PHP 8.3.
 
 ## Technology stack
 
@@ -232,7 +246,7 @@ composer check-platform-reqs
 npm run build
 ```
 
-The final verification run for the accumulated Phase 3–9 and Group 04 changes passed **122 tests, 0 failures, 0 skipped, and 651 assertions** against the isolated MySQL testing database. Browser, concurrency, performance, and runtime boundaries are recorded in [`docs/13-phase-9-completion-report.md`](docs/13-phase-9-completion-report.md).
+The final verification run for the accumulated Phase 3–9 and Groups 04–06 changes passed **130 tests, 0 failures, 0 skipped, and 718 assertions** against the isolated MySQL testing database. Browser, concurrency, performance, security, and runtime boundaries are recorded in [`docs/13-phase-9-completion-report.md`](docs/13-phase-9-completion-report.md) and [`docs/14-phase-6-security-performance-final-report.md`](docs/14-phase-6-security-performance-final-report.md).
 
 ## Security considerations
 
@@ -246,6 +260,9 @@ The final verification run for the accumulated Phase 3–9 and Group 04 changes 
 - Task priorities are protected by a composite unique constraint.
 - The task foreign key uses `ON DELETE RESTRICT`.
 - Composer and npm dependency advisory scans reported no known vulnerabilities at audit time.
+- A live disposable testing server returned HTTP `419` for representative mutation requests without CSRF tokens; in-process PHPUnit requests intentionally bypass Laravel's CSRF middleware and are not used as runtime enforcement evidence.
+- Search results are rendered through safe DOM text APIs and the endpoint is read-only; no task or project data is mutated by search.
+- The final audit found no tracked credentials, environment files, application keys, database dumps, debug helpers, or dependency advisories.
 - Representative MySQL `EXPLAIN` and `SHOW INDEX` checks use the approved primary and composite indexes; the workspace query-count regression test prevents a task N+1 regression.
 - Authentication and user-level authorization are outside this assessment’s scope. This is a shared task manager and must not be exposed publicly without external authentication or network-level access controls.
 - The local weak/shared credential exception is not valid for production. Production must use `APP_DEBUG=false`, strong distinct secrets, a dedicated least-privilege runtime account, protected secrets, HTTPS, and an approved deployment process.
@@ -262,7 +279,7 @@ The final verification run for the accumulated Phase 3–9 and Group 04 changes 
 | 6. Task management | Completed and verified; Phase 7 approved and implemented |
 | 7. Drag-and-drop and priority management | Completed and verified; Phase 8 approved and implemented |
 | 8. Security, performance, and code quality review | Completed and verified; Phase 9 approved and implemented |
-| 9. Automated and manual application testing | Completed and verified within documented boundaries; Phase 10 pending explicit approval |
+| 9. Automated and manual application testing | Completed and verified within documented boundaries; Groups 05–06 closed; Phase 10 pending explicit approval |
 | 10. README, deployment documentation, and packaging | Planned |
 
 ## Development roadmap
@@ -310,6 +327,7 @@ The deployment environment must provide production-only secrets outside Git, `AP
 - [Phase 7 completion report](docs/11-phase-7-completion-report.md)
 - [Phase 8 security, performance, and code-quality review](docs/12-phase-8-security-performance-review.md)
 - [Phase 9 completion report](docs/13-phase-9-completion-report.md)
+- [Group 06 security, performance, and final regression report](docs/14-phase-6-security-performance-final-report.md)
 
 ## Author
 

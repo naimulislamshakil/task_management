@@ -255,3 +255,28 @@ Phase 8 security, integrity, performance, and code-quality acceptance checks pas
 - Genuine independent-process MySQL probes using `pcntl_fork` and separate database handles verified reorder/reorder stale rejection, create/reorder serialization, delete/reorder serialization, and create/project-delete serialization. Results and final contiguous-priority checks are recorded in `docs/13-phase-9-completion-report.md`.
 - A 1,000-task isolated benchmark measured page query count, reorder and normalization timings, memory deltas, and `EXPLAIN ANALYZE` index use. No performance threshold was invented or inferred from these local measurements.
 - Exact 768px/375px browser presets and an actual PHP 8.3 runtime were unavailable in this environment and remain deferred. No authentication or authorization is implemented; the shared-application warning remains mandatory.
+
+## Group 06 Security, Performance, and Final Regression Verification
+
+Group 06 completed the approved security audit, database-integrity/performance checks, browser verification, and final regression gates without changing the schema, development database, host runtime, or dependency set. Detailed evidence is in [`docs/14-phase-6-security-performance-final-report.md`](14-phase-6-security-performance-final-report.md).
+
+### Security evidence
+
+- Mutation routes remain inside Laravel's `web` middleware group and render CSRF tokens. A disposable testing server returned HTTP `419` for representative tokenless POST, PUT, DELETE, and PATCH requests covering project, task, list-reorder, and Kanban-move mutations.
+- The in-process PHPUnit test harness bypasses Laravel's CSRF middleware by design; route registration, rendered tokens, the JavaScript CSRF header path, and the live HTTP probe are the runtime evidence.
+- Composer and npm security audits reported no known advisories. Repository scans found no tracked credentials, environment files, application keys, private tokens, database dumps, or debug helpers.
+- Global search is read-only, validates and bounds its query, uses parameterized Eloquent conditions, caps results at 20, and renders user content through safe DOM text APIs. Authentication and authorization remain out of scope; project selection is not authorization.
+
+### Integrity, concurrency, and performance evidence
+
+- Independent MySQL processes verified stale-version serialization for reorder/reorder, create/reorder, and delete/reorder, plus create/project-delete locking. Successful final states retained unique contiguous priorities; stale or not-found outcomes did not leave task residue.
+- A disposable 1,000-task testing fixture measured Board at `407.39 ms` with 2 queries, List at `184.94 ms` with 2 queries, Search at `2.33 ms` with 2 queries and 20 results, and Kanban movement at `2,842.86 ms` with 7 queries. These are local observations, not performance thresholds.
+- The benchmark `EXPLAIN` for a broad 1,003-row project-scoped task query selected `ALL` with no key because the fixture covered nearly the whole table and the selected columns were not covered by the composite index. This was reported rather than “fixed” with an unapproved schema change; the approved indexes and integrity tests remain intact.
+
+### Final verification boundary
+
+- The final isolated MySQL suite passed **130 tests, 718 assertions, 0 failures, and 0 skipped**. Pint, Composer validation/platform checks, Composer audit, npm audit, Vite build, PHP and JavaScript syntax checks, `git diff --check`, and sensitive/debug scans passed.
+- Browser verification covered project/task CRUD, four status columns, Board/List ordering, status filtering, global search, sidebar collapse/mobile overlay, Settings and avatar menus, keyboard/focus behavior, loading/empty/error states, persistence, and stale-version recovery across two tabs at 375px, 768px, 1024px, and 1440px viewport widths. The available browser could not retain responsive screenshots; DOM and viewport metrics were recorded instead.
+- Actual execution used PHP `8.5.4`. Composer's PHP `8.3.0` platform requirement passed on that runtime, but no PHP 8.3 binary was available, so PHP 8.3 runtime execution remains deferred.
+
+Authentication and authorization are still intentionally absent. This assessment application must remain behind external authentication or network-level controls and must not treat project selection as a user authorization boundary.
