@@ -15,16 +15,20 @@ use Illuminate\View\View;
 
 class ProjectController extends Controller
 {
-    public function workspace(Request $request): View
+    public function workspace(Request $request, ?Project $project = null): View
     {
         $view = $this->allowedWorkspaceView($request->query('view'));
         $statusFilter = $this->validatedStatusFilter($request->query('status'));
+        $dedicatedWorkspace = $project !== null;
         $projects = Project::query()
             ->withCount('tasks')
             ->orderBy('id')
             ->get();
 
-        if ($request->has('project')) {
+        if ($project !== null) {
+            $selectedProject = $projects->firstWhere('id', $project->getKey());
+            abort_unless($selectedProject !== null, 404);
+        } elseif ($request->has('project')) {
             $projectId = $request->query('project');
 
             abort_unless(
@@ -47,7 +51,14 @@ class ProjectController extends Controller
                 ->values();
         }
 
-        return view('welcome', compact('projects', 'selectedProject', 'view', 'statusFilter', 'workspaceTasks'));
+        return view('welcome', compact(
+            'projects',
+            'selectedProject',
+            'view',
+            'statusFilter',
+            'workspaceTasks',
+            'dedicatedWorkspace'
+        ));
     }
 
     public function index(): View

@@ -112,7 +112,11 @@ All routes live in `routes/web.php` and inherit Laravel's `web` middleware group
 | `GET` | `/projects/{project}/edit` | `projects.edit` | `ProjectController@edit` | Render edit project form |
 | `PUT/PATCH` | `/projects/{project}` | `projects.update` | `ProjectController@update` | Validate and update project name |
 | `DELETE` | `/projects/{project}` | `projects.destroy` | `ProjectController@destroy` | Delete empty project; reject safely if tasks exist |
+| `GET` | `/tasks` | `tasks.index` | `TaskController@index` | All Tasks workspace with validated project/status filters and bounded pagination |
+| `GET` | `/tasks/search` | `tasks.search` | `TaskController@search` | Read-only global task search, capped and deterministically ordered |
 | `POST` | `/tasks` | `tasks.store` | `TaskController@store` | Create task under selected project at priority `N + 1` |
+| `GET` | `/projects/{project}/tasks` | `projects.tasks.workspace` | `ProjectController@workspace` | Route-bound project workspace with Board/List views and status filtering |
+| `POST` | `/projects/{project}/tasks` | `projects.tasks.store` | `TaskController@storeForProject` | Create a task in the route-bound project |
 | `GET` | `/tasks/{task}/edit` | `tasks.edit` | `TaskController@edit` | Render task edit view |
 | `PUT/PATCH` | `/tasks/{task}` | `tasks.update` | `TaskController@update` | Update task name (priority unchanged) |
 | `DELETE` | `/tasks/{task}` | `tasks.destroy` | `TaskController@destroy` | Delete task and normalize remaining project priorities |
@@ -154,6 +158,20 @@ All routes live in `routes/web.php` and inherit Laravel's `web` middleware group
 - Representative workspace and priority queries use the existing `projects` primary key and `tasks_project_id_priority_unique` composite index. Query-count regression coverage confirms the workspace loads project counts and the selected task list with two SELECTs rather than an N+1 pattern.
 - The existing parent-project lock order, retried transactions, exact task-set validation, collision-free temporary priority band, timestamp rules, `ON DELETE RESTRICT`, and `order_version` lifecycle remain approved and intact.
 - Authentication and authorization remain explicitly outside this assessment's scope; project selection is navigation, not user authorization.
+
+### Phase 03 Implementation Record
+
+- Dedicated `GET/POST /projects/{project}/tasks` routes use implicit `Project` binding, reuse the existing workspace and creation service, reject conflicting submitted project IDs, and preserve the legacy `POST /tasks` contract.
+- The sidebar receives the already-loaded project collection and renders escaped project links without per-project queries. `GET /tasks` renders the All Tasks workspace with validated project/status filters, deterministic ordering, and bounded pagination; global reordering is intentionally disabled there.
+- Task details and mutation redirects preserve the validated workspace/view context, while project-scoped task operations continue to derive membership from the route or locked task project.
+
+### Phase 04 Final Audit Record
+
+- The final audit found no confirmed SQL injection, XSS, CSRF, mass-assignment, unsafe redirect, cross-project mutation, sensitive-error, or dependency-advisory defect. Live tokenless mutation probes returned `419` for representative POST, PUT, DELETE, and PATCH requests.
+- Independent MySQL workers verified stale-version serialization for reorder/reorder, create/reorder, delete/reorder, and status/reorder. A fresh 1,000-task fixture remained unique and contiguous after an effective Kanban move.
+- Fresh local measurements were: Board `682.87 ms`/3 queries, List `234.25 ms`/3, All Tasks `16.13 ms`/4, Search `13.90 ms`/2, Details `5.94 ms`/2, and Kanban movement `777.52 ms`/1,006. The intentional linear Kanban write pattern was documented rather than hidden with an unapproved schema change.
+- `EXPLAIN` selected `tasks_project_id_priority_unique` for the project-scoped priority query, and `SHOW INDEX` confirmed no redundant project-only index. Browser geometry checks passed at 375/768/1024/1280/1440px with no page-level overflow.
+- Authentication and authorization remain outside scope; project selection is not an authorization boundary. The available runtime was PHP 8.5.4, so execution on PHP 8.3 remains unverified despite Composer's PHP 8.3 platform configuration.
 
 ## 5. Component Responsibilities
 

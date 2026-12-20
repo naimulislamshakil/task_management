@@ -90,6 +90,317 @@ const initializeSubmitGuards = () => {
     });
 };
 
+const initializeTaskCreateModal = () => {
+    const modal = document.querySelector('[data-task-create-modal]');
+    const nameInput = modal?.querySelector('#task-name');
+    const statusSelect = modal?.querySelector('#task-create-status');
+    const openButtons = document.querySelectorAll('[data-task-create-open]');
+    const closeButtons = modal?.querySelectorAll('[data-task-create-close]') ?? [];
+
+    if (!(modal instanceof HTMLDialogElement) || !(nameInput instanceof HTMLInputElement)) {
+        return;
+    }
+
+    let lastTrigger = null;
+
+    const close = () => {
+        if (modal.open) {
+            modal.close();
+        }
+    };
+
+    openButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+            lastTrigger = button;
+
+            if (statusSelect instanceof HTMLSelectElement && button.dataset.taskStatus) {
+                statusSelect.value = button.dataset.taskStatus;
+            }
+
+            if (!modal.open) {
+                modal.showModal();
+            }
+
+            nameInput.focus();
+        });
+    });
+
+    closeButtons.forEach((button) => {
+        button.addEventListener('click', close);
+    });
+
+    modal.addEventListener('click', (event) => {
+        if (event.target === modal) {
+            close();
+        }
+    });
+
+    modal.addEventListener('close', () => {
+        if (lastTrigger instanceof HTMLElement) {
+            lastTrigger.focus();
+        }
+
+        lastTrigger = null;
+    });
+
+    if (modal.dataset.taskCreateOpen === 'true' && !modal.open) {
+        modal.showModal();
+        nameInput.focus();
+    }
+};
+
+const initializeTaskDetailsModal = () => {
+    const modal = document.querySelector('[data-task-details-modal]');
+    const updateForm = modal?.querySelector('[data-task-details-update-form]');
+    const deleteForm = modal?.querySelector('[data-task-details-delete-form]');
+    const deleteButton = modal?.querySelector('[data-task-details-delete]');
+    const deleteSubmit = deleteForm?.querySelector('[data-task-details-delete-submit]');
+    const title = modal?.querySelector('[data-task-details-title]');
+    const nameInput = modal?.querySelector('[data-task-details-name]');
+    const descriptionInput = modal?.querySelector('[data-task-details-description]');
+    const statusSelect = modal?.querySelector('[data-task-details-status]');
+    const taskIdInput = modal?.querySelector('[data-task-details-id]');
+    const project = modal?.querySelector('[data-task-details-project]');
+    const priority = modal?.querySelector('[data-task-details-priority]');
+    const created = modal?.querySelector('[data-task-details-created]');
+    const updated = modal?.querySelector('[data-task-details-updated]');
+    const closeButtons = modal?.querySelectorAll('[data-task-details-close], [data-task-details-cancel]') ?? [];
+
+    if (
+        !(modal instanceof HTMLDialogElement)
+        || !(updateForm instanceof HTMLFormElement)
+        || !(deleteForm instanceof HTMLFormElement)
+        || !(deleteButton instanceof HTMLButtonElement)
+        || !(deleteSubmit instanceof HTMLButtonElement)
+        || !(title instanceof HTMLElement)
+        || !(nameInput instanceof HTMLInputElement)
+        || !(descriptionInput instanceof HTMLTextAreaElement)
+        || !(statusSelect instanceof HTMLSelectElement)
+        || !(taskIdInput instanceof HTMLInputElement)
+        || !(project instanceof HTMLElement)
+        || !(priority instanceof HTMLElement)
+        || !(created instanceof HTMLElement)
+        || !(updated instanceof HTMLElement)
+    ) {
+        return;
+    }
+
+    const statusValues = ['incomplete', 'assigned', 'paused', 'completed'];
+    let lastTrigger = null;
+
+    const taskUrl = (taskId) => {
+        const numericId = Number(taskId);
+
+        if (!Number.isSafeInteger(numericId) || numericId < 1) {
+            return null;
+        }
+
+        const url = new URL(
+            modal.dataset.taskDetailsUpdateBase || '/tasks',
+            window.location.origin,
+        );
+        const basePath = url.pathname.replace(/\/$/, '');
+        url.pathname = basePath + '/' + numericId;
+
+        return url.toString();
+    };
+
+    const focusableElements = () => [...modal.querySelectorAll(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]',
+    )].filter((element) => {
+        if (!(element instanceof HTMLElement)) {
+            return false;
+        }
+
+        return !element.hidden && element.getClientRects().length > 0;
+    });
+
+    const close = () => {
+        if (modal.open) {
+            modal.close();
+        }
+    };
+
+    const open = (trigger, useOldValues = false) => {
+        const source = trigger.matches('[data-kanban-task-card]')
+            ? trigger
+            : trigger.closest('[data-kanban-task-card]') || trigger;
+        const data = source.dataset;
+        const action = taskUrl(data.taskId);
+
+        if (!action || typeof data.taskName !== 'string') {
+            return;
+        }
+
+        lastTrigger = trigger;
+        modal.dataset.taskDetailsRestoreId = data.taskId;
+        modal.dataset.taskDetailsRestoreKind = trigger.matches('[data-task-details-title]')
+            ? 'title'
+            : 'trigger';
+        title.textContent = data.taskName;
+        nameInput.value = data.taskName;
+        descriptionInput.value = data.taskDescription || '';
+        project.textContent = data.taskProjectName || '';
+        priority.textContent = data.taskPriority ? '#' + data.taskPriority : '—';
+        created.textContent = data.taskCreated || '—';
+        updated.textContent = data.taskUpdated || '—';
+        statusSelect.value = statusValues.includes(data.taskStatus)
+            ? data.taskStatus
+            : 'incomplete';
+        taskIdInput.value = data.taskId;
+        updateForm.action = action;
+        deleteForm.action = action;
+        deleteButton.dataset.confirmMessage = 'Delete ' + data.taskName + '?';
+
+        if (useOldValues) {
+            const oldName = modal.dataset.taskDetailsOldName;
+            const oldDescription = modal.dataset.taskDetailsOldDescription;
+            const oldStatus = modal.dataset.taskDetailsOldStatus;
+
+            if (oldName !== undefined) {
+                nameInput.value = oldName;
+            }
+
+            if (oldDescription !== undefined) {
+                descriptionInput.value = oldDescription;
+            }
+
+            if (statusValues.includes(oldStatus)) {
+                statusSelect.value = oldStatus;
+            }
+        }
+
+        if (!modal.open) {
+            modal.showModal();
+        }
+
+        nameInput.focus();
+    };
+
+    closeButtons.forEach((button) => {
+        button.addEventListener('click', close);
+    });
+
+    deleteButton.addEventListener('click', () => {
+        deleteSubmit.dataset.confirmMessage = deleteButton.dataset.confirmMessage || '';
+        deleteSubmit.dataset.confirmTarget = '#app-confirm-dialog';
+        deleteSubmit.dataset.confirmLabel = 'Delete task';
+        deleteSubmit.dataset.confirmSubmit = 'true';
+        deleteSubmit.click();
+    });
+
+    modal.addEventListener('click', (event) => {
+        if (event.target === modal) {
+            close();
+        }
+    });
+
+    modal.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        close();
+    });
+
+    modal.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            close();
+            return;
+        }
+
+        if (event.key !== 'Tab') {
+            return;
+        }
+
+        const focusable = focusableElements();
+
+        if (!focusable.length) {
+            return;
+        }
+
+        const currentIndex = focusable.indexOf(document.activeElement);
+        const nextIndex = event.shiftKey
+            ? (currentIndex <= 0 ? focusable.length - 1 : currentIndex - 1)
+            : (currentIndex === -1 || currentIndex === focusable.length - 1 ? 0 : currentIndex + 1);
+
+        event.preventDefault();
+        focusable[nextIndex].focus();
+    });
+
+    modal.addEventListener('close', () => {
+        const trigger = lastTrigger;
+        const restoreId = modal.dataset.taskDetailsRestoreId;
+        const restoreKind = modal.dataset.taskDetailsRestoreKind;
+
+        lastTrigger = null;
+
+        window.setTimeout(() => {
+            let restoreTrigger = trigger;
+
+            if (!(restoreTrigger instanceof HTMLElement) || !document.contains(restoreTrigger)) {
+                const selector = restoreKind === 'title'
+                    ? '[data-kanban-task-card][data-task-id="' + restoreId + '"] [data-task-details-title]'
+                    : '[data-task-details-trigger][data-task-id="' + restoreId + '"]';
+
+                restoreTrigger = document.querySelector(selector);
+            }
+
+            if (restoreTrigger instanceof HTMLElement && document.contains(restoreTrigger)) {
+                restoreTrigger.focus({ preventScroll: true });
+            }
+        }, 0);
+    });
+
+    document.addEventListener('click', (event) => {
+        const target = event.target;
+
+        if (!(target instanceof Element)) {
+            return;
+        }
+
+        const listTrigger = target.closest('button[data-task-details-trigger]');
+
+        if (listTrigger) {
+            open(listTrigger);
+            return;
+        }
+
+        const card = target.closest('[data-kanban-task-card]');
+
+        if (!card) {
+            return;
+        }
+
+        const board = card.closest('[data-kanban-board]');
+        const lastDragAt = Number(board?.dataset.kanbanLastDragAt || 0);
+        const isRecentlyDragged = lastDragAt > 0 && Date.now() - lastDragAt < 400;
+
+        if (isRecentlyDragged || board?.dataset.kanbanDragging === 'true') {
+            return;
+        }
+
+        if (target.closest('[data-kanban-action-menu], button, a, input, select, textarea, summary, details, form')) {
+            if (target.closest('[data-task-details-title]')) {
+                open(card.querySelector('[data-task-details-title]') || card);
+            }
+
+            return;
+        }
+
+        open(card);
+    });
+
+    if (modal.dataset.taskDetailsReopen === 'true') {
+        const reopenId = modal.dataset.taskDetailsReopenId;
+        const trigger = document.querySelector(
+            '[data-task-details-trigger][data-task-id="' + reopenId + '"]',
+        );
+
+        if (trigger) {
+            open(trigger, true);
+        }
+    }
+};
+
 const initializeTaskSearch = () => {
     const container = document.querySelector('[data-task-search]');
     const input = document.querySelector('[data-task-search-input]');
@@ -153,7 +464,19 @@ const initializeTaskSearch = () => {
             return null;
         }
 
-        const url = new URL('/', window.location.origin);
+        const template = input.dataset.workspaceUrlTemplate;
+
+        if (typeof template === 'string' && template.includes('__PROJECT__')) {
+            const url = new URL(
+                template.replace('__PROJECT__', String(numericProjectId)),
+                window.location.origin,
+            );
+            url.searchParams.set('view', 'board');
+
+            return url.toString();
+        }
+
+        const url = new URL(input.dataset.workspaceUrl || '/', window.location.origin);
         url.searchParams.set('project', String(numericProjectId));
         url.searchParams.set('view', 'board');
 
@@ -583,6 +906,8 @@ document.addEventListener('DOMContentLoaded', () => {
     initializeConfirmationDialogs();
     initializeProjectSelectors();
     initializeSubmitGuards();
+    initializeTaskCreateModal();
+    initializeTaskDetailsModal();
     initializeTaskSearch();
     initializeSettingsDropdown();
     initializeAccountDropdown();

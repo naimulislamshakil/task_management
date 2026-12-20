@@ -1,8 +1,10 @@
 @props([
     'tasks',
     'projectId',
+    'projectName' => '',
     'orderVersion' => 0,
     'view' => 'board',
+    'workspaceMode' => 'legacy',
 ])
 
 @php
@@ -23,8 +25,8 @@
     aria-label="Kanban task board"
 >
     <p class="sr-only">Tasks ordered by priority within each status column.</p>
-    <div class="overflow-x-auto pb-4">
-        <div class="flex min-w-max gap-4" role="list" aria-label="Task status columns">
+    <div class="overflow-x-auto pb-2">
+        <div class="grid min-w-[58rem] grid-cols-4 gap-3" role="list" aria-label="Task status columns">
             @foreach ($statuses as $status)
                 @php
                     $columnTasks = $tasksByStatus
@@ -37,7 +39,9 @@
                     :status="$status"
                     :tasks="$columnTasks"
                     :project-id="$projectId"
+                    :project-name="$projectName"
                     :view="$view"
+                    :workspace-mode="$workspaceMode"
                 />
             @endforeach
         </div>

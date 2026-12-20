@@ -17,6 +17,16 @@ Every phase requires explicit approval before starting the next phase.
 | **9** | Automated & Manual Testing | **Completed (verified within documented boundaries; approval required before Phase 10)** | Full MySQL PHPUnit suite, disposable browser workflow, two-tab stale recovery, independent-process concurrency probes, 1,000-task benchmark, security/quality gates, and completion report |
 | **10** | README, Deployment Docs & ZIP Packaging | Pending; requires explicit Phase 9 approval | Custom `README.md`, deployment & shared-app security notes, `.env.example` check, decision on internal `docs/`, clean ZIP archive verified |
 
+### Current refinement track
+
+The following entries record the post-Phase-03 refinement work without changing the original phase history. Each future phase still requires explicit owner approval.
+
+| Track | Status | Verified scope |
+|---|---|---|
+| **Phase 03 — Project-wise Workspace and All Tasks** | **Completed** | Dedicated project workspace routes, route-derived project membership, dynamic project navigation, All Tasks filters/pagination, description/details compatibility, and legacy route preservation |
+| **Phase 04 — Final Security, Performance and Regression Testing** | **Completed within documented evidence boundaries** | Security review and live `419` checks, isolated MySQL concurrency probes, 1,000-task benchmarks, responsive browser verification, final quality gates, and documentation update |
+| **Phase 05** | **Pending explicit approval** | No implementation has started |
+
 ## 2. Phase Dependencies
 
 ```mermaid

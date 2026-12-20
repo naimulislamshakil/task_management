@@ -61,9 +61,9 @@ const restoreFocus = (board, focusState) => {
         ? '[data-kanban-status-select]'
         : focusState.control === 'move-up' || focusState.control === 'move-down'
             ? '[data-kanban-key-move="' + focusState.control.replace('move-', '') + '"]'
-            : '[data-kanban-drag-handle]';
+            : '[data-kanban-task-card]';
 
-    card.querySelector(selector)?.focus();
+    (card.matches(selector) ? card : card.querySelector(selector))?.focus();
 };
 
 const updateColumnMetadata = (board) => {
@@ -308,7 +308,8 @@ const initializeKanbanBoard = (board) => {
             chosenClass: 'task-reorder-chosen',
             ghostClass: 'task-reorder-ghost',
             draggable: '[data-kanban-task-card]',
-            handle: '[data-kanban-drag-handle]',
+            filter: 'button, a, input, select, textarea, option, summary, [contenteditable="true"], [data-kanban-action-menu]',
+            preventOnFilter: true,
             group: {
                 name: 'kanban-board',
                 pull: true,
@@ -319,10 +320,16 @@ const initializeKanbanBoard = (board) => {
                     return;
                 }
 
+                event.item.classList.add('is-kanban-dragging');
+                board.dataset.kanbanDragging = 'true';
                 board.__kanbanDragSnapshot = getBoardState(board);
                 board.__kanbanDragFocus = getFocusState(event.item.dataset.taskId);
             },
-            onEnd: () => {
+            onEnd: (event) => {
+                event.item.classList.remove('is-kanban-dragging');
+                board.dataset.kanbanDragging = 'false';
+                board.dataset.kanbanLastDragAt = String(Date.now());
+
                 if (!board.__kanbanDragSnapshot) {
                     return;
                 }

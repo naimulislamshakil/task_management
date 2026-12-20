@@ -32,6 +32,8 @@
                 id="task-search"
                 data-task-search-input
                 data-search-url="{{ route('tasks.search') }}"
+                data-workspace-url="{{ route('workspace') }}"
+                data-workspace-url-template="{{ url('/projects/__PROJECT__/tasks') }}"
                 type="search"
                 name="search"
                 placeholder="Search tasks..."

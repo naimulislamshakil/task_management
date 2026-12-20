@@ -24,7 +24,10 @@
             <a href="{{ url('/projects') }}" class="sr-only">Manage Projects</a>
 
             <div class="flex min-h-[calc(100vh-4rem)] w-full items-stretch">
-                <x-sidebar class="!min-h-[calc(100vh-4rem)]" />
+                <x-sidebar
+                    :projects="isset($projects) ? $projects : null"
+                    class="!min-h-[calc(100vh-4rem)]"
+                />
 
                 <button
                     type="button"

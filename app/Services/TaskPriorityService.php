@@ -15,9 +15,13 @@ class TaskPriorityService
 {
     private const MAX_UNSIGNED_INTEGER = 4_294_967_295;
 
-    public function createTask(Project $project, string $name, TaskStatus $status = TaskStatus::INCOMPLETE): Task
-    {
-        return DB::transaction(function () use ($project, $name, $status): Task {
+    public function createTask(
+        Project $project,
+        string $name,
+        TaskStatus $status = TaskStatus::INCOMPLETE,
+        ?string $description = null
+    ): Task {
+        return DB::transaction(function () use ($project, $name, $status, $description): Task {
             $lockedProject = Project::query()
                 ->whereKey($project->getKey())
                 ->lockForUpdate()
@@ -38,6 +42,7 @@ class TaskPriorityService
             $task->project_id = $lockedProject->getKey();
             $task->priority = $nextPriority;
             $task->status = $status;
+            $task->description = $description;
             $task->save();
 
             $this->incrementOrderVersion($lockedProject);
@@ -46,9 +51,14 @@ class TaskPriorityService
         }, 3);
     }
 
-    public function updateTask(Task $task, string $name, ?TaskStatus $status = null): Task
-    {
-        return DB::transaction(function () use ($task, $name, $status): Task {
+    public function updateTask(
+        Task $task,
+        string $name,
+        ?TaskStatus $status = null,
+        ?string $description = null,
+        bool $descriptionProvided = false
+    ): Task {
+        return DB::transaction(function () use ($task, $name, $status, $description, $descriptionProvided): Task {
             $lockedProject = Project::query()
                 ->whereKey($task->project_id)
                 ->lockForUpdate()
@@ -70,6 +80,10 @@ class TaskPriorityService
 
             if ($status !== null) {
                 $lockedTask->status = $status;
+            }
+
+            if ($descriptionProvided) {
+                $lockedTask->description = $description;
             }
 
             if ($lockedTask->isDirty()) {

@@ -27,6 +27,7 @@ class UpdateTaskRequest extends FormRequest
         return [
             'name' => ['bail', 'required', 'string', 'max:255'],
             'status' => ['sometimes', 'bail', 'required', 'string', Rule::enum(TaskStatus::class)],
+            'description' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ];
     }
 
@@ -35,6 +36,7 @@ class UpdateTaskRequest extends FormRequest
         return [
             'name.required' => 'Enter a task name.',
             'name.max' => 'Task names may not exceed 255 characters.',
+            'description.max' => 'Task descriptions may not exceed 5,000 characters.',
         ];
     }
 }

@@ -1,6 +1,16 @@
+@props([
+    'projects' => null,
+])
+
 @php
-    $projectsActive = request()->is('projects*');
-    $tasksActive = request()->is('tasks*');
+    $sidebarProjects = $projects ?? \App\Models\Project::query()->orderBy('id')->get(['id', 'name']);
+    $projectsActive = request()->routeIs('projects.index', 'projects.create', 'projects.edit');
+    $allTasksActive = request()->routeIs('tasks.index');
+    $currentRouteProject = request()->route('project');
+    $currentProjectId = $currentRouteProject instanceof \App\Models\Project
+        ? (int) $currentRouteProject->getKey()
+        : (ctype_digit((string) request()->query('project')) ? (int) request()->query('project') : null);
+    $projectsSectionOpen = $projectsActive || $currentProjectId !== null;
     $settingsActive = request()->is('settings*');
 
     $navLinkClasses = 'group flex min-h-11 items-center gap-3 rounded-input px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2';
@@ -32,35 +42,69 @@
         <p class="px-3 text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">Workspace</p>
 
         <div class="mt-3 space-y-1">
-            <a
-                href="{{ url('/projects') }}"
-                @class([
-                    $navLinkClasses,
-                    'bg-[#EFF6FF] text-[#2563EB]' => $projectsActive,
-                    'text-slate-600 hover:bg-slate-50 hover:text-[#2563EB]' => ! $projectsActive,
-                ])
-                @if ($projectsActive) aria-current="page" @endif
-            >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75A2.25 2.25 0 0 1 6 4.5h4.086a2.25 2.25 0 0 1 1.59.66l1.164 1.164a2.25 2.25 0 0 0 1.59.66H18A2.25 2.25 0 0 1 20.25 9.25v8A2.25 2.25 0 0 1 18 19.5H6a2.25 2.25 0 0 1-2.25-2.25v-10.5Z" />
-                </svg>
-                <span>Projects</span>
-            </a>
+            <details class="group" @if ($projectsSectionOpen) open @endif>
+                <summary
+                    class="{{ $navLinkClasses }} cursor-pointer list-none text-slate-600 hover:bg-slate-50 hover:text-[#2563EB] [&::-webkit-details-marker]:hidden"
+                    @if ($projectsSectionOpen) aria-current="page" @endif
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75A2.25 2.25 0 0 1 6 4.5h4.086a2.25 2.25 0 0 1 1.59.66l1.164 1.164a2.25 2.25 0 0 0 1.59.66H18A2.25 2.25 0 0 1 20.25 9.25v8A2.25 2.25 0 0 1 18 19.5H6a2.25 2.25 0 0 1-2.25-2.25v-10.5Z" />
+                    </svg>
+                    <span>Projects</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="ml-auto h-4 w-4 shrink-0 transition-transform duration-200 group-open:rotate-180" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+                    </svg>
+                </summary>
+
+                <div class="mt-1 space-y-1 border-l border-slate-200 pl-3">
+                    <a
+                        href="{{ route('projects.index') }}"
+                        @class([
+                            'flex min-h-9 items-center rounded-input px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2',
+                            'bg-[#EFF6FF] text-[#2563EB]' => $projectsActive,
+                            'text-slate-500 hover:bg-slate-50 hover:text-[#2563EB]' => ! $projectsActive,
+                        ])
+                        @if ($projectsActive) aria-current="page" @endif
+                    >
+                        Manage projects
+                    </a>
+                    <a
+                        href="{{ route('projects.create') }}"
+                        class="flex min-h-9 items-center gap-2 rounded-input px-3 text-xs font-semibold text-[#2563EB] transition hover:bg-[#EFF6FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
+                    >
+                        <span class="text-base leading-none" aria-hidden="true">+</span>
+                        <span>Create project</span>
+                    </a>
+
+                    @forelse ($sidebarProjects as $project)
+                        <a
+                            href="{{ route('projects.tasks.workspace', $project) }}"
+                            class="block min-h-9 truncate rounded-input px-3 py-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 {{ $currentProjectId === (int) $project->id ? 'bg-[#EFF6FF] text-[#2563EB]' : 'text-slate-500 hover:bg-slate-50 hover:text-[#2563EB]' }}"
+                            title="{{ $project->name }}"
+                            @if ($currentProjectId === (int) $project->id) aria-current="page" @endif
+                        >
+                            {{ $project->name }}
+                        </a>
+                    @empty
+                        <p class="px-3 py-2 text-xs text-slate-400">No projects yet.</p>
+                    @endforelse
+                </div>
+            </details>
 
             <a
-                href="{{ url('/tasks') }}"
+                href="{{ route('tasks.index') }}"
                 @class([
                     $navLinkClasses,
-                    'bg-[#EFF6FF] text-[#2563EB]' => $tasksActive,
-                    'text-slate-600 hover:bg-slate-50 hover:text-[#2563EB]' => ! $tasksActive,
+                    'bg-[#EFF6FF] text-[#2563EB]' => $allTasksActive,
+                    'text-slate-600 hover:bg-slate-50 hover:text-[#2563EB]' => ! $allTasksActive,
                 ])
-                @if ($tasksActive) aria-current="page" @endif
+                @if ($allTasksActive) aria-current="page" @endif
             >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 4.5h9A2.25 2.25 0 0 1 18.75 6.75v10.5A2.25 2.25 0 0 1 16.5 19.5h-9a2.25 2.25 0 0 1-2.25-2.25V6.75A2.25 2.25 0 0 1 7.5 4.5Z" />
                     <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 9h7.5M8.25 12h7.5M8.25 15h4.5" />
                 </svg>
-                <span>Tasks</span>
+                <span>All tasks</span>
             </a>
         </div>
     </nav>

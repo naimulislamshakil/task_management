@@ -13,6 +13,7 @@ class Task extends Model
 
     protected $attributes = [
         'status' => TaskStatus::INCOMPLETE->value,
+        'description' => null,
     ];
 
     protected $fillable = [

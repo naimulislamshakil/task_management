@@ -2,7 +2,7 @@
 
 Task Manager is a Laravel application foundation for a shared project-and-task management tool. It is being developed for the Coalition Technologies PHP/Laravel Developer technical assessment, with MySQL as the required relational database.
 
-> **Current state:** Phase 9, Group 05 global task search, and Group 06 security/performance/final regression verification are complete within the documented evidence boundary. The responsive Blade shell, project-management CRUD workflow, task CRUD workflow, MySQL-safe priority allocation, protected deletion normalization, project selector workspace, Board/List views, drag-and-drop reordering, keyboard reordering, status filtering, global task search, stale-order recovery, security/performance/code-quality audit, end-to-end browser checks, genuine MySQL concurrency checks, and bounded performance benchmarks are implemented and verified. Phase 10 has not started and requires explicit owner approval.
+> **Current state:** Phase 04 final security, performance, and regression verification is complete within the documented evidence boundary. Dedicated project workspaces, dynamic project navigation, the All Tasks workspace, project-scoped creation, Board/List views, Kanban and keyboard reordering, status filtering, descriptions, task details, global search, stale-order recovery, security checks, independent MySQL concurrency probes, and bounded benchmarks are implemented and verified. Phase 05 has not started and requires explicit owner approval.
 
 ## Objectives
 
@@ -100,6 +100,14 @@ Task Manager is a Laravel application foundation for a shared project-and-task m
 - Verified independent-process MySQL serialization for competing reorder, create, delete, and project-deletion operations. Final project priorities remained unique and contiguous in each completed scenario.
 - Benchmarked Board, List, Search, and Kanban movement against an isolated 1,000-task fixture. The measurements and the non-covered `EXPLAIN` plan are recorded in [`docs/14-phase-6-security-performance-final-report.md`](docs/14-phase-6-security-performance-final-report.md).
 - Browser verification covered CRUD, all four task statuses, Board/List ordering, search, stale-version recovery, sidebar/mobile behavior, dropdowns, focus restoration, and exact 375/768/1024/1440 viewport metrics. A responsive screenshot artifact was unavailable, so the DOM and viewport measurements are the authoritative evidence.
+
+### Phase 04 final security, performance, and regression audit
+
+- Added and verified dedicated project workspace routes (`GET/POST /projects/{project}/tasks`) while preserving the legacy workspace and `POST /tasks` contracts.
+- Added dynamic project sidebar navigation and an All Tasks workspace with validated project/status filters, deterministic ordering, bounded 20-row pagination, safe project selection, and no global reordering controls.
+- Re-ran security review, live tokenless mutation checks, Composer/npm audits, independent MySQL concurrency scenarios, and a fresh 1,000-task benchmark. No confirmed security defect was found.
+- Current benchmark observations: dedicated Board `682.87 ms`/3 queries, dedicated List `234.25 ms`/3 queries, All Tasks `16.13 ms`/4 queries, Search `13.90 ms`/2 queries, Details `5.94 ms`/2 queries, and Kanban movement `777.52 ms`/1,006 queries.
+- Responsive browser checks passed at `375px`, `768px`, `1024px`, `1280px`, and `1440px` with no page-level overflow. Screenshot retention was unavailable; DOM and geometry measurements are recorded in the Phase 04 report.
 
 ### Planned functionality
 
@@ -246,7 +254,7 @@ composer check-platform-reqs
 npm run build
 ```
 
-The final verification run for the accumulated Phase 3–9 and Groups 04–06 changes passed **130 tests, 0 failures, 0 skipped, and 718 assertions** against the isolated MySQL testing database. Browser, concurrency, performance, security, and runtime boundaries are recorded in [`docs/13-phase-9-completion-report.md`](docs/13-phase-9-completion-report.md) and [`docs/14-phase-6-security-performance-final-report.md`](docs/14-phase-6-security-performance-final-report.md).
+The final verification run for the accumulated implementation and refinement changes passed **151 tests, 0 failures, 0 skipped, and 851 assertions** against the isolated MySQL testing database. Browser, concurrency, performance, security, and runtime boundaries are recorded in [`docs/13-phase-9-completion-report.md`](docs/13-phase-9-completion-report.md), [`docs/14-phase-6-security-performance-final-report.md`](docs/14-phase-6-security-performance-final-report.md), and [`docs/15-phase-4-security-performance-regression-report.md`](docs/15-phase-4-security-performance-regression-report.md).
 
 ## Security considerations
 
@@ -281,6 +289,7 @@ The final verification run for the accumulated Phase 3–9 and Groups 04–06 ch
 | 8. Security, performance, and code quality review | Completed and verified; Phase 9 approved and implemented |
 | 9. Automated and manual application testing | Completed and verified within documented boundaries; Groups 05–06 closed; Phase 10 pending explicit approval |
 | 10. README, deployment documentation, and packaging | Planned |
+| Phase 04 refinement audit | Completed and verified within documented boundaries; Phase 05 requires explicit approval |
 
 ## Development roadmap
 
@@ -328,6 +337,7 @@ The deployment environment must provide production-only secrets outside Git, `AP
 - [Phase 8 security, performance, and code-quality review](docs/12-phase-8-security-performance-review.md)
 - [Phase 9 completion report](docs/13-phase-9-completion-report.md)
 - [Group 06 security, performance, and final regression report](docs/14-phase-6-security-performance-final-report.md)
+- [Phase 04 final security, performance, and regression report](docs/15-phase-4-security-performance-regression-report.md)
 
 ## Author
 

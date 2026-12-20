@@ -280,3 +280,25 @@ Group 06 completed the approved security audit, database-integrity/performance c
 - Actual execution used PHP `8.5.4`. Composer's PHP `8.3.0` platform requirement passed on that runtime, but no PHP 8.3 binary was available, so PHP 8.3 runtime execution remains deferred.
 
 Authentication and authorization are still intentionally absent. This assessment application must remain behind external authentication or network-level controls and must not treat project selection as a user authorization boundary.
+
+## Phase 04 Final Security, Performance, and Regression Record
+
+Phase 04 preserved the accumulated implementation while auditing the dedicated project workspaces, All Tasks workspace, task descriptions/details, global search, Board/List behavior, priority invariants, and responsive shell. Database probes used only the guarded isolated MySQL testing database; the development database, accounts, schema, host runtime, and dependency set were not changed.
+
+### Security evidence
+
+- Code review found no confirmed SQL injection, stored/reflected XSS, mass-assignment, unsafe redirect, cross-project mutation, invalid status/search, description-rendering, modal, or sensitive-error defect. Blade output remains escaped and user-generated search content is rendered through safe DOM text APIs.
+- A disposable testing server returned HTTP `419` for representative tokenless project, task, reorder, and Kanban mutation requests. Composer audit reported no advisories and npm audit reported zero vulnerabilities.
+- Sensitive-file and debug-helper scans found no tracked credentials, environment files, application keys, private tokens, database dumps, or unsafe debug helpers. Production guidance continues to require `APP_DEBUG=false`.
+- Authentication and authorization remain outside the approved assessment scope. Project selection is navigation/filtering, not authorization; public deployment requires external authentication or network-level controls.
+
+### Integrity and performance evidence
+
+- Independent MySQL worker processes verified stale-version serialization for reorder/reorder, create/reorder, delete/reorder, and status/reorder. Successful states retained unique contiguous project-wide priorities and a single version increment.
+- A fresh 1,000-task fixture measured Board `682.87 ms`/3 queries, List `234.25 ms`/3, All Tasks `16.13 ms`/4, Search `13.90 ms`/2, Details `5.94 ms`/2, and Kanban movement `777.52 ms`/1,006. The previous `2.84 s` Kanban result was not reproduced; the current linear per-task write pattern is documented rather than changed without approval.
+- `EXPLAIN` used `tasks_project_id_priority_unique` for the project-scoped priority query. `SHOW INDEX` confirmed only the primary key and approved composite unique index; no redundant project-only index was added.
+
+### Browser and runtime boundary
+
+- Browser checks covered explicit `GET /tasks`, `POST /tasks`, dedicated project workspaces, project selection, search navigation, sidebar collapse/mobile overlay, Settings/avatar menus, task details, and responsive overflow at 375/768/1024/1280/1440px. No page-level overflow or console errors were observed.
+- The final isolated suite target is 151 passing tests and 851 assertions. Actual execution used PHP 8.5.4; no PHP 8.3 executable was available, so PHP 8.3 runtime execution remains unverified. Composer platform compatibility is not runtime proof.
